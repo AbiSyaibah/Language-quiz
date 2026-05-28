@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santri Quest Leaderboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;0,900;1,700;1,900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.05);
+        }
+
+        .rank-1 { background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 215, 0, 0.05)); border: 1px solid rgba(255, 215, 0, 0.5); }
+        .rank-2 { background: linear-gradient(135deg, rgba(192, 192, 192, 0.2), rgba(192, 192, 192, 0.05)); border: 1px solid rgba(192, 192, 192, 0.5); }
+        .rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.2), rgba(205, 127, 50, 0.05)); border: 1px solid rgba(205, 127, 50, 0.5); }
+        
+        .rank-badge-1 { background: #ffd700; color: #b8860b; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+        .rank-badge-2 { background: #c0c0c0; color: #696969; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+        .rank-badge-3 { background: #cd7f32; color: #8b4513; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+        .rank-badge-default { background: rgba(255,255,255,0.1); color: #fff; }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-[#0b1021] min-h-screen text-white relative overflow-x-hidden selection:bg-[#1cb0f6] selection:text-white pb-20">
+    <!-- Background Decor -->
+    <div class="fixed inset-0 z-0 bg-cover bg-center opacity-30" style="background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070');"></div>
+    <div class="fixed inset-0 z-0 bg-gradient-to-b from-transparent to-[#0b1021]"></div>
+
+    <!-- Main Content -->
+    <div class="relative z-10 w-full max-w-4xl mx-auto pt-12 px-4">
+        
+        <button onclick="window.location.href='journey.html'" class="mb-6 font-bold text-gray-400 hover:text-white flex items-center gap-2 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Kembali ke Perjalanan
+        </button>
+
+        <!-- Header -->
+        <div class="text-center mb-8 animate-float">
+            <h1 class="text-5xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-yellow-200 to-yellow-500 drop-shadow-[0_0_15px_rgba(250,204,21,0.4)] mb-4">
+                👑 Papan Peringkat
+            </h1>
+            <p class="text-xl text-blue-200 font-bold" id="seasonNameDisplay">Memuat Data Season...</p>
+        </div>
+
+        <!-- TABS -->
+        <div class="flex justify-center mb-8">
+            <div class="flex bg-black/40 p-1 rounded-2xl border border-white/10 w-full max-w-md">
+                <button id="tabGlobal" class="flex-1 py-3 font-black text-sm bg-white/20 text-white shadow-sm rounded-xl transition-all">🌍 Peringkat Sekolah</button>
+                <button id="tabClass" class="flex-1 py-3 font-black text-sm text-gray-400 hover:text-white rounded-xl transition-all">🏫 Peringkat Kelas</button>
+            </div>
+        </div>
+
+        <!-- Leaderboard Container -->
+        <div class="glass-panel rounded-3xl p-6 md:p-8">
+            <div id="loadingIndicator" class="flex flex-col items-center justify-center py-20 text-blue-400">
+                <svg class="animate-spin h-12 w-12 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="font-bold text-lg animate-pulse">Mengambil data klasemen...</p>
+            </div>
+
+            <!-- List -->
+            <div id="leaderboardList" class="flex flex-col gap-4 hidden">
+                <!-- Data will be injected here -->
+            </div>
+            
+            <div id="emptyState" class="hidden text-center py-20">
+                <div class="text-6xl mb-4 opacity-50">🏜️</div>
+                <h3 class="text-2xl font-bold text-gray-400">Belum ada data skor</h3>
+                <p class="text-gray-500 mt-2">Mulai mainkan kuis untuk mencetak sejarah!</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="supabase_config.js"></script>
+    <script>
+        const formatNumber = (num) => {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        };
+
+        let currentFilter = 'global'; // 'global' or 'class'
+        let userClassName = null;
+
+        const tabGlobal = document.getElementById('tabGlobal');
+        const tabClass = document.getElementById('tabClass');
+
+        tabGlobal.addEventListener('click', () => {
+            currentFilter = 'global';
+            tabGlobal.className = "flex-1 py-3 font-black text-sm bg-white/20 text-white shadow-sm rounded-xl transition-all";
+            tabClass.className = "flex-1 py-3 font-black text-sm text-gray-400 hover:text-white rounded-xl transition-all";
+            renderLeaderboard();
+        });
+
+        tabClass.addEventListener('click', () => {
+            if (!userClassName) {
+                alert("Anda belum memiliki kelas atau belum login.");
+                return;
+            }
+            currentFilter = 'class';
+            tabClass.className = "flex-1 py-3 font-black text-sm bg-white/20 text-white shadow-sm rounded-xl transition-all";
+            tabGlobal.className = "flex-1 py-3 font-black text-sm text-gray-400 hover:text-white rounded-xl transition-all";
+            renderLeaderboard();
+        });
+
+        const fetchUserClass = async () => {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                const { data: profile } = await supabaseClient
+                    .from('profiles')
+                    .select('class_id')
+                    .eq('id', session.user.id)
+                    .single();
+                
+                if (profile && profile.class_id) {
+                    const { data: classData } = await supabaseClient
+                        .from('classes')
+                        .select('name')
+                        .eq('id', profile.class_id)
+                        .single();
+                    if (classData) userClassName = classData.name;
+                }
+            }
+        };
+
+        const renderLeaderboard = async () => {
+            const list = document.getElementById('leaderboardList');
+            const loading = document.getElementById('loadingIndicator');
+            const empty = document.getElementById('emptyState');
+            const seasonNameDisplay = document.getElementById('seasonNameDisplay');
+
+            list.innerHTML = '';
+            list.classList.add('hidden');
+            empty.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            try {
+                let query = supabaseClient
+                    .from('leaderboard')
+                    .select('*')
+                    .order('total_xp', { ascending: false })
+                    .limit(100);
+
+                if (currentFilter === 'class' && userClassName) {
+                    query = query.eq('class_name', userClassName);
+                }
+
+                const { data, error } = await query;
+
+                if (error) throw error;
+
+                loading.classList.add('hidden');
+
+                if (!data || data.length === 0) {
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                // Show season name from the first row (assuming active season)
+                seasonNameDisplay.innerText = data[0].season_name || "Semua Waktu";
+
+                list.classList.remove('hidden');
+                
+                data.forEach((student, index) => {
+                    const rank = index + 1;
+                    
+                    let rankClass = "bg-white/5 border border-white/10 hover:bg-white/10";
+                    let badgeClass = "rank-badge-default";
+                    let crownHtml = "";
+
+                    if (rank === 1) {
+                        rankClass = "rank-1 transform scale-[1.02] shadow-lg shadow-yellow-500/20";
+                        badgeClass = "rank-badge-1";
+                        crownHtml = '<div class="absolute -top-3 -left-3 text-3xl drop-shadow-md transform -rotate-12">👑</div>';
+                    } else if (rank === 2) {
+                        rankClass = "rank-2";
+                        badgeClass = "rank-badge-2";
+                    } else if (rank === 3) {
+                        rankClass = "rank-3";
+                        badgeClass = "rank-badge-3";
+                    }
+
+                    const xpText = formatNumber(student.total_xp);
+                    const className = student.class_name ? `<span class="bg-blue-900/50 text-blue-300 text-xs px-2 py-1 rounded-md ml-2 border border-blue-500/30">${student.class_name}</span>` : "";
+
+                    const rowHtml = `
+                        <div class="relative flex items-center p-4 md:p-5 rounded-2xl transition-all duration-300 ${rankClass}">
+                            ${crownHtml}
+                            
+                            <!-- Rank Number -->
+                            <div class="w-12 h-12 shrink-0 rounded-xl flex items-center justify-center font-black text-xl mr-4 md:mr-6 shadow-inner ${badgeClass}">
+                                #${rank}
+                            </div>
+                            
+                            <!-- Student Info -->
+                            <div class="flex-1 min-w-0">
+                                <h2 class="text-xl font-bold truncate text-white flex items-center">
+                                    ${student.full_name}
+                                    ${className}
+                                </h2>
+                            </div>
+                            
+                            <!-- XP Score -->
+                            <div class="text-right shrink-0 ml-4">
+                                <div class="text-2xl font-black text-[#1cb0f6] drop-shadow-[0_0_10px_rgba(28,176,246,0.5)] flex items-baseline gap-1">
+                                    ${xpText} <span class="text-xs text-blue-300 uppercase tracking-wider font-bold">XP</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    list.insertAdjacentHTML('beforeend', rowHtml);
+                });
+
+            } catch (err) {
+                console.error("Leaderboard Error:", err);
+                loading.innerHTML = `<div class="text-red-400 font-bold">Gagal memuat papan peringkat: ${err.message}</div>`;
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await fetchUserClass();
+            renderLeaderboard();
+        });
+    </script>
+</body>
+</html>

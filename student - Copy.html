@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Quiz - Jungle Theme</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;0,900;1,700;1,900&display=swap" rel="stylesheet">
+    <script>
+        window.onerror = function (msg, url, line) {
+            document.body.innerHTML = '<div style="color:red; font-size:20px; padding:20px; background:white;">ERROR: ' + msg + '<br>Line: ' + line + '</div>';
+            return false;
+        };
+        window.onunhandledrejection = function (event) {
+            document.body.innerHTML = '<div style="color:red; font-size:20px; padding:20px; background:white;">PROMISE ERROR: ' + event.reason + '</div>';
+        };
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: { typeset: false }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            color: #ffffff;
+            transition: background-color 0.4s ease, color 0.4s ease;
+            background-color: #081215; /* Dark fallback */
+        }
+
+        /* 1. BACKGROUND PLACEHOLDER */
+        .bg-jungle {
+            position: fixed;
+            inset: 0;
+            background-image: url('https://github.com/protonsbtr-creator/pics/blob/0af02293534bd2a5dbd39c909232a03984534361/Gemini_Generated_Image_9ai6679ai6679ai6.png?raw=true'); /* GANTI LINK INI */
+            background-size: cover;
+            background-position: center;
+            z-index: -2;
+            opacity: 0.8; /* Sesuaikan kecerahan background */
+        }
+        
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(11,28,34,0.4), rgba(11,28,34,0.9));
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Main Quiz Card Styling */
+        .quiz-card {
+            background-color: #12242a; /* Warna dark green/navy ala gambar */
+            border-top: 4px solid #1a3239;
+            border-left: 2px solid #1a3239;
+            border-right: 2px solid #1a3239;
+            border-radius: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .chunky-btn {
+            border-width: 2px;
+            border-bottom-width: 6px;
+            border-radius: 1.25rem;
+            transition: transform 0.1s, border-bottom-width 0.1s, background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .chunky-btn:active:not(:disabled) {
+            border-bottom-width: 2px;
+            transform: translateY(4px);
+        }
+
+        /* Dark Option Buttons (2x2 Grid) */
+        .chunky-dark {
+            background-color: #1c2e36;
+            border-color: #2a3f47;
+            border-bottom-color: #132026;
+            color: #ffffff;
+        }
+
+        .chunky-dark:hover:not(:disabled) {
+            background-color: #223740;
+            border-color: #344c55;
+            border-bottom-color: #16252b;
+        }
+
+        /* Selected States */
+        .chunky-green-outline {
+            background-color: #64bc0030 !important; /* Transparan green glow */
+            border-color: #78e000 !important;
+            border-bottom-color: #58a700 !important;
+            color: white !important;
+            box-shadow: 0 0 20px rgba(120, 224, 0, 0.4);
+        }
+
+        .chunky-red-outline {
+            background-color: #ea2b2b30 !important;
+            border-color: #ea2b2b !important;
+            border-bottom-color: #b91c1c !important;
+            color: white !important;
+        }
+
+        /* Action Buttons */
+        .chunky-blue {
+            background-color: #1cb0f6 !important;
+            border-color: #1cb0f6 !important;
+            border-bottom-color: #1899d6 !important;
+            color: white !important;
+        }
+
+        .chunky-blue:hover:not(:disabled) {
+            background-color: #14a2e4 !important;
+        }
+
+        .btn-solid-green {
+            background-color: #58cc02 !important;
+            border-color: #58cc02 !important;
+            border-bottom-color: #46a302 !important;
+            color: white !important;
+        }
+
+        .btn-solid-green:hover:not(:disabled) {
+            background-color: #46a302 !important;
+        }
+
+        .btn-solid-red {
+            background-color: #ff4b4b !important;
+            border-color: #ff4b4b !important;
+            border-bottom-color: #ea2b2b !important;
+            color: white !important;
+        }
+
+        .disabled-opt {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #16252b !important;
+            border-color: #1e3038 !important;
+            border-bottom-color: #0f1a1e !important;
+            transform: none !important;
+        }
+
+        /* Animation Classes */
+        .shake-wrong { animation: shake 0.4s cubic-bezier(.36, .07, .19, .97) both; }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-4px, 0, 0); }
+            20%, 80% { transform: translate3d(8px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-12px, 0, 0); }
+            40%, 60% { transform: translate3d(12px, 0, 0); }
+        }
+
+        .pop-correct {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+            z-index: 10;
+        }
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes combo-bounce {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.3) rotate(5deg); }
+            60% { transform: scale(0.9) rotate(-2deg); }
+            100% { transform: scale(1); }
+        }
+        .combo-bounce { animation: combo-bounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: inline-block; }
+        
+        .burst-text {
+            position: fixed;
+            font-weight: 900;
+            font-size: 3rem;
+            text-shadow: 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-style: italic;
+        }
+
+        /* Level 2 & 3 Combo Colors adjustments so it overrides text only, not BG */
+        body[data-combo-level="2"] #questionTitle { color: #d8b4fe; }
+        body[data-combo-level="3"] #questionTitle { color: #facc15; text-shadow: 0 0 15px rgba(250, 204, 21, 0.5); }
+    </style>
+</head>
+
+<body data-combo-level="0" class="min-h-screen text-gray-100 flex flex-col selection:bg-blue-500 overflow-x-hidden">
+
+    <div class="bg-jungle"></div>
+    <div class="bg-overlay"></div>
+
+    <div id="comboContainer" class="fixed top-12 right-6 md:top-24 md:right-12 text-center opacity-0 transition-opacity duration-300 pointer-events-none z-[10000] -rotate-6" style="text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;">
+        <div class="text-xl md:text-2xl font-black text-gray-300 uppercase tracking-widest italic mb-[-5px]">Combo</div>
+        <div id="comboText" class="text-5xl md:text-7xl font-black italic">x0</div>
+    </div>
+
+    <div id="state1" class="flex-1 flex items-center justify-center p-4">
+        <div class="quiz-card p-8 w-full max-w-md text-center relative z-10 transition-colors duration-300">
+            <img src="URL_GAMBAR_MASCOT_WELCOME_DISINI" class="w-40 h-auto mx-auto mb-6 drop-shadow-xl" alt="" onerror="this.style.display='none'">
+
+            <h1 class="text-4xl font-extrabold text-white mb-2 tracking-tight">Ready to Learn?</h1>
+            <p id="welcomeDesc" class="text-gray-300 mb-8 font-bold text-lg">Loading Quiz Data...</p>
+
+            <div class="mb-6">
+                <input type="text" id="studentName" disabled
+                    class="w-full p-4 bg-[#1c2e36] border-2 border-[#2a3f47] rounded-2xl focus:border-[#1cb0f6] focus:ring-4 focus:ring-[#1cb0f640] focus:outline-none text-xl font-bold text-center transition-all text-white placeholder-gray-500"
+                    placeholder="Enter your name">
+            </div>
+
+            <button id="startBtn" disabled class="w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn chunky-blue uppercase tracking-widest opacity-50 cursor-not-allowed flex justify-center items-center gap-2">
+                <svg id="loadingSpinner" class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span id="startBtnText">Loading...</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="state2" class="hidden flex-1 flex-col items-center justify-center p-4 relative z-10 w-full min-h-screen">
+        
+        <div class="quiz-card w-full max-w-md mx-auto p-6 sm:p-8 relative">
+            
+            <img src="URL_GAMBAR_BURUNG_NANGKRING_DISINI" alt="" 
+                 class="absolute -left-12 top-16 w-24 h-auto drop-shadow-lg z-20 hidden md:block" onerror="this.style.display='none'">
+
+            <div class="w-full flex items-center justify-between gap-4 mb-4">
+                <button class="w-10 h-10 rounded-full bg-[#1c2e36] flex items-center justify-center border-2 border-[#2a3f47] text-white hover:bg-[#223740] transition shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                
+                <div class="flex-1 relative h-4 bg-[#1c2e36] rounded-full overflow-hidden border-2 border-[#2a3f47]">
+                    <div id="progressBar" class="absolute top-0 left-0 h-full bg-[#58cc02] rounded-full transition-all duration-500 ease-out" style="width: 0%"></div>
+                    <div class="absolute inset-0 flex justify-between items-center px-2 z-10 pointer-events-none">
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50"></div>
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50"></div>
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50"></div>
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50"></div>
+                    </div>
+                </div>
+
+                <img src="URL_GAMBAR_PETI_HARTA_KARUN_DISINI" class="w-8 h-8 shrink-0 object-contain" alt="🏆" onerror="this.outerHTML='<span class=\'text-2xl\'>🏆</span>'">
+            </div>
+            
+            <div class="text-center font-bold text-gray-400 mb-6 text-sm tracking-widest" id="progressText">1/15</div>
+
+            <div class="w-full flex-1">
+                <h2 class="text-2xl sm:text-3xl font-extrabold mb-8 text-center leading-tight transition-colors duration-500 text-white" id="questionTitle"></h2>
+                
+                <div id="optionsContainer" class="grid grid-cols-2 gap-3 sm:gap-4 w-full">
+                    </div>
+            </div>
+        </div>
+
+        <div id="feedbackBar" class="fixed bottom-0 left-0 right-0 bg-[#58cc02] p-4 sm:p-6 pb-8 sm:pb-8 transform translate-y-full transition-transform duration-300 z-50 rounded-t-3xl border-t-4 border-[#78e000]">
+            <div class="max-w-md mx-auto flex flex-col justify-between items-start gap-4 relative">
+                
+                <img id="mascotFeedback" src="URL_GAMBAR_BURUNG_SENANG_DIBAWAH_SINI" alt="" 
+                     class="absolute bottom-full right-4 w-28 h-28 translate-y-8 drop-shadow-xl z-50 pointer-events-none" onerror="this.style.display='none'">
+
+                <div id="feedbackMessage" class="w-full text-white"></div>
+                <button id="continueBtn" class="w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-white !text-[#58cc02] !border-[#e5e7eb] !border-b-[#d1d5db] hover:bg-gray-50 uppercase tracking-widest transition-colors mt-2">
+                    ¡Siguiente! ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="state3" class="hidden flex-1 flex-col items-center justify-center p-4 relative z-10 w-full">
+        <div class="quiz-card w-full max-w-md text-center p-8 relative z-10">
+            <img src="URL_GAMBAR_SELESAI_DISINI" class="w-48 h-auto mx-auto mb-6 drop-shadow-2xl animate-bounce" alt="" onerror="this.style.display='none'">
+            <div class="text-7xl mb-6 transform hover:scale-110 transition-transform cursor-default" id="trophyEmoji">🎉</div>
+            <h1 class="text-4xl font-extrabold text-white mb-4">Quiz Complete!</h1>
+            <p class="text-[#58cc02] mb-8 font-extrabold text-3xl bg-[#1c2e36] py-4 rounded-3xl border-2 border-[#58cc02] shadow-[0_0_15px_rgba(88,204,2,0.3)]">
+                Score: <span id="finalScoreDisplay"></span> / <span id="totalQuestionsDisplay"></span>
+            </p>
+
+            <div id="submissionStatus" class="p-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-white bg-[#1c2e36] border-2 border-[#2a3f47] text-lg">
+                <svg class="animate-spin h-6 w-6 text-[#1cb0f6]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Submitting your response...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CANVAS PARTICLE ENGINE
+        // ==========================================
+        let currentCombo = 0;
+
+        const canvas = document.createElement('canvas');
+        canvas.id = 'fxCanvas';
+        canvas.className = 'fixed top-0 left-0 w-full h-full pointer-events-none z-[9999]';
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        let cw = canvas.width = window.innerWidth;
+        let ch = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            cw = canvas.width = window.innerWidth;
+            ch = canvas.height = window.innerHeight;
+        });
+
+        const particles = [];
+
+        class Particle {
+            constructor(x, y, color, isSpark, shrinkRate = 0.96) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.isSpark = isSpark;
+                this.shrinkRate = shrinkRate;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * (isSpark ? 18 : 10) + 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.02 + 0.015;
+                this.size = Math.random() * 6 + (isSpark ? 2 : 5);
+                this.gravity = isSpark ? 0.3 : 0;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.life -= this.decay;
+                if (!this.isSpark) {
+                    this.size *= this.shrinkRate;
+                }
+            }
+            draw(ctx) {
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                if (this.isSpark) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(Math.atan2(this.vy, this.vx));
+                    ctx.ellipse(0, 0, this.size * 3, this.size / 2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        function spawnParticles(x, y, isCorrect, currentCombo) {
+            let baseCount = isCorrect ? 50 : 30;
+            const count = baseCount + (currentCombo * 30);
+            let colors = isCorrect ? ['#58cc02', '#89e219', '#ffc800', '#ffffff'] : ['#ff4b4b', '#ff9696', '#ffffff'];
+
+            if (currentCombo >= 6 && isCorrect) { colors = ['#facc15', '#a855f7', '#ec4899', '#38bdf8', '#ffffff']; } 
+            else if (currentCombo >= 4 && isCorrect) { colors = ['#ffffff', '#d8b4fe', '#c084fc', '#e879f9']; } 
+            else if (currentCombo >= 2 && isCorrect) { colors = ['#f59e0b', '#fbbf24', '#fcd34d', '#ffffff']; }
+
+            for (let i = 0; i < count; i++) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const p = new Particle(x, y, color, Math.random() > 0.4, 0.96);
+                if (currentCombo >= 6) { p.vx *= (1 + currentCombo * 0.1); p.vy *= (1 + currentCombo * 0.1); p.size *= 1.5; } 
+                else if (currentCombo >= 4) { p.vx *= (1 + currentCombo * 0.05); p.vy *= (1 + currentCombo * 0.05); }
+                particles.push(p);
+            }
+        }
+
+        function animateFx() {
+            ctx.clearRect(0, 0, cw, ch);
+            if (currentCombo >= 4) {
+                const ambientChance = (currentCombo - 3) * 0.2;
+                if (Math.random() < ambientChance) {
+                    const x = Math.random() * cw;
+                    const y = ch + 20;
+                    let level = document.body.getAttribute('data-combo-level');
+                    let color = '#ffffff';
+                    if (level == 2) color = ['#d8b4fe', '#c084fc', '#ffffff'][Math.floor(Math.random() * 3)];
+                    if (level == 3) color = ['#facc15', '#a855f7', '#ec4899', '#38bdf8'][Math.floor(Math.random() * 4)];
+                    const p = new Particle(x, y, color, false, 0.99);
+                    p.vy = -Math.random() * (level == 3 ? 10 : 5) - 3;
+                    p.vx = (Math.random() - 0.5) * (level == 3 ? 6 : 3);
+                    p.gravity = (level == 3) ? -0.1 : -0.05;
+                    p.decay = Math.random() * 0.01 + 0.005;
+                    p.size = Math.random() * 6 + (level == 3 ? 5 : 3);
+                    particles.push(p);
+                }
+            }
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw(ctx);
+                if (particles[i].life <= 0 || particles[i].size < 0.1) particles.splice(i, 1);
+            }
+            requestAnimationFrame(animateFx);
+        }
+        animateFx();
+
+        // ==========================================
+        // COMBO & BURST SYSTEM
+        // ==========================================
+        function updateCombo(isCorrect) {
+            const comboContainer = document.getElementById('comboContainer');
+            const comboText = document.getElementById('comboText');
+
+            if (isCorrect) {
+                currentCombo++;
+                comboContainer.style.opacity = '1';
+                comboText.innerText = 'x' + currentCombo;
+
+                let level = 0;
+                if (currentCombo >= 6) level = 3;
+                else if (currentCombo >= 4) level = 2;
+                else if (currentCombo >= 2) level = 1;
+
+                document.body.setAttribute('data-combo-level', level);
+                comboText.className = 'transition-colors duration-300 font-black italic ';
+                if (level === 0) comboText.classList.add('text-[#1cb0f6]');
+                else if (level === 1) comboText.classList.add('text-[#f59e0b]');
+                else if (level === 2) comboText.classList.add('text-[#d8b4fe]');
+                else comboText.classList.add('text-[#facc15]', 'animate-pulse');
+
+                comboText.classList.remove('combo-bounce');
+                void comboText.offsetWidth;
+                comboText.classList.add('combo-bounce');
+
+                document.body.classList.remove('shake-hit-sm', 'shake-hit-md', 'shake-hit-lg');
+                void document.body.offsetWidth;
+                if (level === 1) document.body.classList.add('shake-hit-sm');
+                if (level === 2) document.body.classList.add('shake-hit-md');
+                if (level === 3) document.body.classList.add('shake-hit-lg');
+            } else {
+                if (currentCombo >= 2) {
+                    const breakText = document.createElement('div');
+                    breakText.innerText = "COMBO BREAK!";
+                    breakText.className = 'fixed burst-text text-[#ff4b4b] z-[10000] tracking-widest uppercase';
+                    breakText.style.left = '50%';
+                    breakText.style.top = '40%';
+                    document.body.appendChild(breakText);
+                    requestAnimationFrame(() => {
+                        breakText.style.transform = `translate(-50%, -50%) scale(2)`;
+                        breakText.style.opacity = '0';
+                    });
+                    setTimeout(() => breakText.remove(), 800);
+                }
+                currentCombo = 0;
+                document.body.setAttribute('data-combo-level', '0');
+                comboContainer.style.opacity = '0';
+                document.body.classList.remove('shake-wrong', 'shake-hit-sm', 'shake-hit-md', 'shake-hit-lg');
+                void document.body.offsetWidth;
+                document.body.classList.add('shake-wrong');
+            }
+        }
+
+        function createHitBurst(x, y, isCorrect) {
+            spawnParticles(x, y, isCorrect, currentCombo);
+            const colors = isCorrect ? ['#58cc02', '#89e219', '#ffc800', '#bef264', '#fde047'] : ['#ff4b4b', '#ff9696', '#ea2b2b', '#fca5a5', '#991b1b'];
+            if (currentCombo >= 6 && isCorrect) colors[1] = '#a855f7';
+            else if (currentCombo >= 4 && isCorrect) colors[1] = '#ffffff';
+
+            const ring = document.createElement('div');
+            ring.style.position = 'fixed';
+            ring.style.left = `${x}px`;
+            ring.style.top = `${y}px`;
+            ring.style.width = '20px';
+            ring.style.height = '20px';
+            ring.style.borderRadius = '50%';
+            ring.style.border = `6px solid ${colors[1]}`;
+            ring.style.transform = 'translate(-50%, -50%)';
+            ring.style.pointerEvents = 'none';
+            ring.style.zIndex = '9998';
+            ring.style.transition = 'all 0.4s cubic-bezier(0.1, 0.8, 0.3, 1)';
+            document.body.appendChild(ring);
+
+            requestAnimationFrame(() => {
+                ring.style.width = currentCombo >= 6 ? '400px' : '250px';
+                ring.style.height = currentCombo >= 6 ? '400px' : '250px';
+                ring.style.opacity = '0';
+                ring.style.borderWidth = '1px';
+            });
+            setTimeout(() => ring.remove(), 500);
+
+            const floatText = document.createElement('div');
+            floatText.innerText = isCorrect ? "PERFECT!" : "MISS!";
+            if (isCorrect && currentCombo >= 6) floatText.innerText = "UNSTOPPABLE!";
+            else if (isCorrect && currentCombo >= 4) floatText.innerText = "GODLIKE!";
+
+            floatText.className = `burst-text ${isCorrect ? (currentCombo >= 6 ? 'text-[#a855f7]' : (currentCombo >= 4 ? 'text-gray-100' : 'text-[#58cc02]')) : 'text-[#ff4b4b]'}`;
+            floatText.style.left = `${x}px`;
+            floatText.style.top = `${y}px`;
+            document.body.appendChild(floatText);
+
+            requestAnimationFrame(() => {
+                floatText.style.transform = `translate(-50%, -150px) scale(1.5) rotate(${(Math.random() * 20 - 10)}deg)`;
+                floatText.style.opacity = '0';
+            });
+            setTimeout(() => floatText.remove(), 600);
+            updateCombo(isCorrect);
+        }
+
+        // ==========================================
+        // QUIZ LOGIC
+        // ==========================================
+        const urlParams = new URLSearchParams(window.location.search);
+        let sheetId = urlParams.get('id');
+        let gasUrl = urlParams.get('api');
+
+        let studentName = '';
+        let questions = [];
+        let originalTotalQuestions = 0;
+        let finalScore = 0;
+        let currentIndex = 0;
+        let currentQuestionAnswered = false;
+        let firstAttemptAnswers = [];
+
+        const state1 = document.getElementById('state1');
+        const state2 = document.getElementById('state2');
+        const state3 = document.getElementById('state3');
+        const studentNameInput = document.getElementById('studentName');
+        const startBtn = document.getElementById('startBtn');
+        const welcomeDesc = document.getElementById('welcomeDesc');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const questionTitle = document.getElementById('questionTitle');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackBar = document.getElementById('feedbackBar');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const mascotFeedback = document.getElementById('mascotFeedback');
+        const continueBtn = document.getElementById('continueBtn');
+        const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+        const totalQuestionsDisplay = document.getElementById('totalQuestionsDisplay');
+        const submissionStatus = document.getElementById('submissionStatus');
+
+        const initQuiz = async () => {
+            if (typeof google !== 'undefined' && google.script) {
+                google.script.url.getLocation(function(location) {
+                    sheetId = location.parameter.id;
+                    if (!sheetId) {
+                        welcomeDesc.innerText = "Error: Invalid link. Missing '?id=' parameter.";
+                        welcomeDesc.classList.replace('text-gray-300', 'text-[#ff4b4b]');
+                        document.getElementById('loadingSpinner').classList.add('hidden');
+                        document.getElementById('startBtnText').innerText = "Link Broken";
+                        return;
+                    }
+                    google.script.run
+                        .withSuccessHandler((data) => {
+                            if (data.success && data.quizData) {
+                                questions = data.quizData;
+                                questions.forEach((q, i) => q.originalIndex = i);
+                                originalTotalQuestions = questions.length;
+                                firstAttemptAnswers = new Array(originalTotalQuestions).fill('');
+                                
+                                welcomeDesc.innerText = "Enter your name to start the quiz.";
+                                studentNameInput.disabled = false;
+                                startBtn.disabled = false;
+                                startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                                document.getElementById('loadingSpinner').classList.add('hidden');
+                                document.getElementById('startBtnText').innerText = "Start Quiz";
+                                studentNameInput.focus();
+                            } else {
+                                welcomeDesc.innerText = "Error: " + (data.error || "Failed to load quiz data.");
+                                welcomeDesc.classList.replace('text-gray-300', 'text-[#ff4b4b]');
+                                document.getElementById('loadingSpinner').classList.add('hidden');
+                                document.getElementById('startBtnText').innerText = "Error";
+                            }
+                        })
+                        .withFailureHandler((err) => {
+                            welcomeDesc.innerText = "Execution Error: " + err.message;
+                            welcomeDesc.classList.replace('text-gray-300', 'text-[#ff4b4b]');
+                            document.getElementById('loadingSpinner').classList.add('hidden');
+                            document.getElementById('startBtnText').innerText = "Error";
+                        })
+                        .getQuizDataNative(sheetId);
+                });
+                return;
+            }
+
+            if (!sheetId || !gasUrl) {
+                welcomeDesc.innerText = "Error: Invalid link. Pastikan Anda membuka link dari Teacher Dashboard yang mengandung '?id=...'";
+                welcomeDesc.classList.replace('text-gray-300', 'text-[#ff4b4b]');
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                document.getElementById('startBtnText').innerText = "Link Broken";
+                return;
+            }
+
+            try {
+                const response = await fetch(`${gasUrl}?action=getQuiz&sheetId=${sheetId}`);
+                const data = await response.json();
+
+                if (data.success && data.quizData) {
+                    questions = data.quizData;
+                    questions.forEach((q, i) => q.originalIndex = i);
+                    originalTotalQuestions = questions.length;
+                    firstAttemptAnswers = new Array(originalTotalQuestions).fill('');
+
+                    welcomeDesc.innerText = "Enter your name to start the quiz.";
+                    studentNameInput.disabled = false;
+                    startBtn.disabled = false;
+                    startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    document.getElementById('loadingSpinner').classList.add('hidden');
+                    document.getElementById('startBtnText').innerText = "Start Quiz";
+                    studentNameInput.focus();
+                } else { throw new Error(data.error || "Failed to load quiz data."); }
+            } catch (err) {
+                welcomeDesc.innerText = "Error: " + err.message;
+                welcomeDesc.classList.replace('text-gray-300', 'text-[#ff4b4b]');
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                document.getElementById('startBtnText').innerText = "Error";
+            }
+        };
+
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initQuiz); } else { initQuiz(); }
+
+        studentNameInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') startBtn.click(); });
+
+        startBtn.addEventListener('click', () => {
+            studentName = studentNameInput.value.trim();
+            if (!studentName) {
+                studentNameInput.classList.add('translate-x-2', 'border-[#ff4b4b]');
+                setTimeout(() => studentNameInput.classList.remove('translate-x-2'), 100);
+                setTimeout(() => studentNameInput.classList.add('-translate-x-2'), 100);
+                setTimeout(() => studentNameInput.classList.remove('-translate-x-2', 'border-[#ff4b4b]'), 200);
+                return;
+            }
+            state1.classList.add('hidden');
+            state1.classList.remove('flex');
+            state2.classList.remove('hidden');
+            state2.classList.add('flex');
+            loadQuestion();
+        });
+
+        function loadQuestion() {
+            if (currentIndex >= questions.length) {
+                showCompletion();
+                return;
+            }
+            currentQuestionAnswered = false;
+            feedbackBar.classList.remove('translate-y-0');
+            feedbackBar.classList.add('translate-y-full');
+
+            const displayNum = Math.min(currentIndex + 1, originalTotalQuestions);
+            progressText.innerText = `${displayNum}/${originalTotalQuestions}`;
+            const progressPct = (currentIndex / questions.length) * 100;
+            progressBar.style.width = `${progressPct}%`;
+
+            const q = questions[currentIndex];
+            questionTitle.innerHTML = q.title;
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                // Format layout Grid
+                btn.className = 'w-full flex flex-col items-center justify-center p-4 sm:p-6 text-lg sm:text-xl font-bold chunky-btn chunky-dark relative z-10 gap-2 sm:gap-4 aspect-[4/3] sm:aspect-square';
+
+                // 7. PLACEHOLDER ICON DI DALAM KOTAK OPSI
+                const iconContainer = document.createElement('img');
+                iconContainer.src = 'URL_GAMBAR_OPSI_DISINI'; 
+                iconContainer.className = 'w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-md pointer-events-none';
+                iconContainer.alt = "";
+                // Agar tidak muncul kotak broken image jika tidak diubah
+                iconContainer.onerror = function() { this.outerHTML='<div class="w-12 h-12 bg-gray-600 rounded-full opacity-50"></div>' };
+
+                const textSpan = document.createElement('span');
+                textSpan.innerHTML = opt;
+                textSpan.className = 'text-center pointer-events-none transition-colors break-words w-full px-2';
+
+                // Checkmark Bulat (Hidden by Default)
+                const checkMark = document.createElement('div');
+                checkMark.className = 'absolute top-2 right-2 w-6 h-6 bg-[#78e000] rounded-full hidden items-center justify-center text-white font-black text-sm border-2 border-white pointer-events-none';
+                checkMark.innerHTML = '✓';
+                checkMark.id = `check-${idx}`;
+
+                btn.appendChild(checkMark);
+                btn.appendChild(iconContainer);
+                btn.appendChild(textSpan);
+
+                btn.onclick = (e) => handleAnswer(opt, btn, q.answer, q, e, `check-${idx}`);
+                optionsContainer.appendChild(btn);
+            });
+
+            MathJax.typesetPromise([questionTitle, optionsContainer]).catch(console.log);
+        }
+
+        const audioBenar = new Audio('https://www.myinstants.com/media/sounds/siuuuuu.mp3');
+        const audioSalah = new Audio('https://www.myinstants.com/media/sounds/bruh.mp3');
+
+        function playSound(type) {
+            if (type === 'correct') {
+                audioBenar.currentTime = 0;
+                audioBenar.play().catch(e => console.log('benar.mp3 not found'));
+            } else if (type === 'wrong') {
+                audioSalah.currentTime = 0;
+                audioSalah.play().catch(e => console.log('salah.mp3 not found'));
+            }
+        }
+
+        function handleAnswer(selectedOpt, btnElem, correctOpt, qObj, event, checkId) {
+            if (currentQuestionAnswered) return;
+            currentQuestionAnswered = true;
+
+            const isCorrect = selectedOpt === correctOpt;
+            const rect = btnElem.getBoundingClientRect();
+            const clickX = (event && event.clientX) ? event.clientX : rect.left + rect.width / 2;
+            const clickY = (event && event.clientY) ? event.clientY : rect.top + rect.height / 2;
+
+            Array.from(optionsContainer.children).forEach(child => {
+                child.disabled = true;
+                if (child !== btnElem) {
+                    child.classList.remove('chunky-dark');
+                    child.classList.add('disabled-opt');
+                }
+            });
+
+            if (isCorrect) {
+                playSound('correct');
+                createHitBurst(clickX, clickY, true);
+                btnElem.classList.add('pop-correct');
+                document.getElementById(checkId).classList.replace('hidden', 'flex'); // Show checkmark
+
+                if (!qObj.failedAttempt) {
+                    finalScore++;
+                    firstAttemptAnswers[qObj.originalIndex] = selectedOpt;
+                }
+
+                btnElem.classList.remove('chunky-dark');
+                btnElem.classList.add('chunky-green-outline');
+
+                feedbackBar.className = 'fixed bottom-0 left-0 right-0 bg-[#58cc02] p-6 pb-8 transform translate-y-0 transition-transform duration-300 z-50 rounded-t-3xl border-t-4 border-[#78e000]';
+                
+                feedbackMessage.innerHTML = `
+                    <div class="text-3xl font-extrabold text-white flex items-center gap-3 drop-shadow-md">
+                        ¡Correcto! ☀️
+                    </div>
+                    <div class="text-green-100 font-bold mt-1 text-lg">"${selectedOpt}" means correct answer.</div>
+                `;
+                continueBtn.className = 'w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-white !text-[#58cc02] !border-[#e5e7eb] !border-b-[#d1d5db] hover:bg-gray-50 uppercase tracking-widest transition-colors mt-4 relative z-20';
+            } else {
+                playSound('wrong');
+                createHitBurst(clickX, clickY, false);
+                btnElem.classList.add('shake-wrong');
+
+                if (!qObj.failedAttempt) { firstAttemptAnswers[qObj.originalIndex] = selectedOpt; }
+                qObj.failedAttempt = true;
+                questions.push(JSON.parse(JSON.stringify(qObj)));
+
+                btnElem.classList.remove('chunky-dark');
+                btnElem.classList.add('chunky-red-outline');
+
+                feedbackBar.className = 'fixed bottom-0 left-0 right-0 bg-[#ff4b4b] p-6 pb-8 transform translate-y-0 transition-transform duration-300 z-50 rounded-t-3xl border-t-4 border-[#ff6b6b]';
+                
+                feedbackMessage.innerHTML = `
+                    <div class="text-3xl font-extrabold text-white flex items-center gap-3 drop-shadow-md">
+                        Incorrecto ❌
+                    </div>
+                    <div class="mt-2" id="correctAnswerDiv">
+                        <span class="font-black uppercase tracking-widest text-sm text-red-200 block mb-1">Correct Answer:</span>
+                        <div class="font-bold text-white text-xl">"${correctOpt}"</div>
+                    </div>
+                `;
+                continueBtn.className = 'w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-white !text-[#ea2b2b] !border-[#e5e7eb] !border-b-[#d1d5db] hover:bg-gray-50 uppercase tracking-widest transition-colors mt-4 relative z-20';
+                MathJax.typesetPromise([document.getElementById('correctAnswerDiv')]).catch(console.log);
+            }
+
+            setTimeout(() => continueBtn.focus(), 300);
+        }
+
+        continueBtn.addEventListener('click', () => {
+            if (!currentQuestionAnswered) return;
+            currentIndex++;
+            loadQuestion();
+        });
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && currentQuestionAnswered && !feedbackBar.classList.contains('translate-y-full')) {
+                continueBtn.click();
+            }
+        });
+
+        async function showCompletion() {
+            document.body.setAttribute('data-combo-level', '0');
+            document.getElementById('comboContainer').style.opacity = '0';
+            state2.classList.add('hidden');
+            state2.classList.remove('flex');
+            state3.classList.remove('hidden');
+            state3.classList.add('flex');
+            progressBar.style.width = `100%`;
+            finalScoreDisplay.innerText = finalScore;
+            totalQuestionsDisplay.innerText = originalTotalQuestions;
+            document.getElementById('trophyEmoji').style.display = 'none'; 
+            
+            const handleSuccess = () => {
+                submissionStatus.innerHTML = `
+                    <svg class="w-8 h-8 text-[#58cc02]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-[#58cc02]">Saved to Spreadsheet!</span>
+                `;
+                submissionStatus.classList.replace('bg-[#1c2e36]', 'bg-[#12242a]');
+                submissionStatus.classList.replace('border-[#2a3f47]', 'border-[#58cc02]');
+            };
+
+            const handleError = (msg) => {
+                submissionStatus.innerHTML = `
+                    <svg class="w-8 h-8 text-[#ff4b4b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="text-[#ff4b4b]">Failed to submit: ${msg}</span>
+                `;
+                submissionStatus.classList.replace('bg-[#1c2e36]', 'bg-[#2a1212]');
+                submissionStatus.classList.replace('border-[#2a3f47]', 'border-[#ea2b2b]');
+            };
+
+            if (typeof google !== 'undefined' && google.script) {
+                google.script.run
+                    .withSuccessHandler((data) => { if (data.success) handleSuccess(); else handleError(data.error); })
+                    .withFailureHandler((err) => handleError(err.message))
+                    .submitNative(sheetId, studentName, finalScore, originalTotalQuestions, firstAttemptAnswers);
+                return;
+            }
+
+            try {
+                const response = await fetch(gasUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'submit',
+                        sheetId: sheetId,
+                        name: studentName,
+                        score: finalScore,
+                        totalQuestions: originalTotalQuestions,
+                        answers: firstAttemptAnswers
+                    })
+                });
+                const data = await response.json();
+                if (data.success) handleSuccess(); else throw new Error(data.error);
+            } catch (err) { handleError(err.message); }
+        }
+    </script>
+</body>
+</html>

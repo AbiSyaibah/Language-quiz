@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santri Journey - Peta Belajar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #060b14; /* Deep space dark blue/black */
+            color: #ffffff; 
+            overflow: hidden; 
+        }
+        
+        /* Space Background with subtle stars */
+        .space-bg {
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(28, 78, 128, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.15), transparent 25%),
+                url("data:image/svg+xml,%3Csvg width='100' height='100' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='10' cy='10' r='1' fill='%23ffffff' opacity='0.2'/%3E%3Ccircle cx='45' cy='75' r='1.5' fill='%23ffffff' opacity='0.3'/%3E%3Ccircle cx='80' cy='30' r='0.5' fill='%23ffffff' opacity='0.5'/%3E%3C/svg%3E");
+            background-size: 100% 100%, 100% 100%, 300px 300px;
+        }
+
+        .glass-panel {
+            background: rgba(13, 20, 36, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Sidebar active item */
+        .sidebar-item { transition: all 0.2s; color: #8b9bb4; border-left: 3px solid transparent; }
+        .sidebar-item:hover { color: #ffffff; background: rgba(255,255,255,0.05); }
+        .sidebar-item.active { 
+            color: #ffffff; 
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.15) 0%, transparent 100%);
+            border-left: 3px solid transparent;
+        }
+
+        /* FLAT DESIGN: Chunky Buttons with Lexora Color Palette */
+        .chunky-btn {
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+        .chunky-btn:active { transform: translateY(4px); border-bottom-width: 2px !important; margin-top: 4px; }
+        
+        .chunky-green { background: #10b981; border-bottom: 6px solid #047857; color: white; }
+        .chunky-blue { background: #3b82f6; border-bottom: 6px solid #1d4ed8; color: white; }
+        .chunky-purple { background: #8b5cf6; border-bottom: 6px solid #6d28d9; color: white; }
+        .chunky-orange { background: #f59e0b; border-bottom: 6px solid #b45309; color: white; }
+        .chunky-gray { background: #374151; border-bottom: 6px solid #1f2937; color: #9ca3af; cursor: not-allowed; }
+
+        @keyframes subtle-bounce {
+            0%, 100% { transform: translate(-50%, -50%); }
+            50% { transform: translate(-50%, calc(-50% - 6px)); }
+        }
+        .node-active { animation: subtle-bounce 2s infinite ease-in-out; }
+
+        /* Smooth Panning Momentum / Ease */
+        #panWrapper {
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform;
+        }
+
+        /* Leaderboard Styles */
+        .rank-1 { background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 215, 0, 0.05)); border: 1px solid rgba(255, 215, 0, 0.5); }
+        .rank-2 { background: linear-gradient(135deg, rgba(192, 192, 192, 0.2), rgba(192, 192, 192, 0.05)); border: 1px solid rgba(192, 192, 192, 0.5); }
+        .rank-3 { background: linear-gradient(135deg, rgba(205, 127, 50, 0.2), rgba(205, 127, 50, 0.05)); border: 1px solid rgba(205, 127, 50, 0.5); }
+        .rank-badge-1 { background: #ffd700; color: #b8860b; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+        .rank-badge-2 { background: #c0c0c0; color: #696969; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+        .rank-badge-3 { background: #cd7f32; color: #8b4513; text-shadow: 0 1px 0 rgba(255,255,255,0.5); }
+        .rank-badge-default { background: rgba(255,255,255,0.1); color: #fff; }
+        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
+        .animate-float { animation: float 4s ease-in-out infinite; }
+
+        /* Scrollbar hide */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    </style>
+</head>
+<body class="flex h-screen w-full space-bg">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 flex-shrink-0 glass-panel border-r border-white/10 flex flex-col justify-between hidden md:flex z-50">
+        <div>
+            <!-- Logo -->
+            <div class="p-6 flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-600 flex items-center justify-center shadow-[0_0_15px_rgba(59,130,246,0.5)]">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-wide">Santri Quest</h1>
+            </div>
+
+            <!-- Menu -->
+            <nav class="px-3 mt-4 space-y-1">
+                <a href="#" id="navDeskMap" onclick="showMap(event)" class="sidebar-item active flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"></path></svg>
+                    Peta Belajar
+                </a>
+                <a href="#" id="navDeskRank" onclick="showLeaderboard(event)" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Analitik & Peringkat
+                </a>
+                <a href="avatar.html" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    Koleksi & Avatar
+                </a>
+                <a id="logoutBtnDesk" href="#" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm mt-8 text-red-400 hover:text-red-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    Keluar Sesi
+                </a>
+            </nav>
+        </div>
+
+        <!-- Pomodoro Timer Widget -->
+        <div class="p-6">
+            <div class="bg-[#1a153a] border border-indigo-500/30 p-4 rounded-xl relative overflow-hidden shadow-[0_0_15px_rgba(99,102,241,0.15)] group">
+                <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/5"></div>
+                
+                <div class="relative z-10">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <p class="text-[10px] text-indigo-300 font-bold uppercase tracking-wider">Pomodoro</p>
+                        </div>
+                        <span id="pomoStatus" class="text-[9px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Fokus</span>
+                    </div>
+                    
+                    <div class="flex items-end justify-between">
+                        <div class="text-3xl font-black text-white tracking-tight font-mono" id="pomoTime">25:00</div>
+                        
+                        <div class="flex gap-1">
+                            <button id="pomoPlay" class="w-8 h-8 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/40 text-indigo-300 flex items-center justify-center transition-colors">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                            </button>
+                            <button id="pomoReset" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 flex items-center justify-center transition-colors" title="Reset Timer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar at bottom -->
+                <div class="absolute bottom-0 left-0 h-1 bg-indigo-500/20 w-full">
+                    <div id="pomoProgress" class="h-full bg-indigo-400 transition-all duration-1000 ease-linear" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN AREA -->
+    <main class="flex-1 flex flex-col relative w-full">
+        
+        <!-- TOPBAR -->
+        <header class="h-20 px-6 sm:px-10 flex items-center justify-between z-40 absolute top-0 left-0 right-0 pointer-events-none">
+            <div class="pointer-events-auto">
+                <h2 class="text-2xl font-bold tracking-tight">Peta Belajar</h2>
+                <p class="text-xs text-gray-400 mt-1">Selesaikan kuis satu per satu. Fokus per topik.</p>
+            </div>
+
+            <!-- Stats Right -->
+            <div class="pointer-events-auto flex items-center gap-4">
+                <div class="hidden lg:flex items-center bg-white/5 border border-white/10 rounded-full px-4 py-2 text-sm text-gray-400 focus-within:border-white/30 focus-within:bg-white/10 transition-colors">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    <input type="text" placeholder="Cari topik kuis..." class="bg-transparent outline-none w-40 text-white placeholder-gray-500">
+                </div>
+
+                <div class="glass-panel px-4 py-2 rounded-full flex items-center gap-2 shadow-[0_0_15px_rgba(250,204,21,0.15)] border border-yellow-500/20">
+                    <svg class="w-5 h-5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"></path></svg>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase leading-none">Total XP</span>
+                        <span class="text-sm font-black text-yellow-400 leading-none" id="xpDisplay">0</span>
+                    </div>
+                </div>
+                
+                <div class="w-10 h-10 rounded-full border-2 border-indigo-400 bg-indigo-900 overflow-hidden cursor-pointer shadow-[0_0_10px_rgba(99,102,241,0.4)]" onclick="window.location.href='avatar.html'">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=Santri" alt="Avatar" class="w-full h-full object-cover">
+                </div>
+            </div>
+        </header>
+
+        <!-- GRAPH CONTAINER -->
+        <div id="graphContainer" class="flex-1 w-full h-full relative cursor-grab active:cursor-grabbing overflow-hidden">
+            <!-- Loading State -->
+            <div id="loadingDiv" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#060b14]">
+                <svg class="animate-spin h-12 w-12 text-[#1cb0f6] mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <p class="font-bold text-[#1cb0f6]">Memuat Pemetaan Rute...</p>
+            </div>
+
+            <!-- Pan Wrapper for perfect sync of SVG and HTML -->
+            <div id="panWrapper" class="absolute inset-0 w-full h-full origin-top-left">
+                <svg id="svgLayer" class="absolute inset-0 w-full h-full pointer-events-none z-0 overflow-visible">
+                    <g id="linksGroup"></g>
+                </svg>
+                <div id="htmlLayer" class="absolute inset-0 w-full h-full pointer-events-none z-10 origin-top-left"></div>
+            </div>
+        </div>
+
+        <!-- Legend (Bottom Left) -->
+        <div id="mapLegend" class="absolute bottom-6 left-6 z-40 glass-panel p-4 rounded-xl text-xs pointer-events-auto hidden sm:block">
+            <h4 class="text-gray-300 font-bold mb-3">Legenda Status</h4>
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-3 h-3 rounded-full bg-green-500 border border-green-600"></div>
+                <span class="text-gray-400">Tuntas (Mastery 100%)</span>
+            </div>
+            <div class="flex items-center gap-2 mb-2">
+                <div class="w-3 h-3 rounded-full bg-orange-500 border border-orange-600"></div>
+                <span class="text-white font-bold">Aktif Dikerjakan</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-gray-600 border border-gray-700"></div>
+                <span class="text-gray-500">Terkunci</span>
+            </div>
+        </div>
+
+        <!-- LEADERBOARD SECTION (SPA) -->
+        <div id="leaderboardSection" class="flex-1 w-full h-full overflow-y-auto hidden pb-24 pt-24 px-4 sm:px-10 z-30 bg-[#0b1021]">
+            <div class="max-w-3xl mx-auto w-full flex flex-col items-center">
+                <div class="text-center mb-8 animate-float mt-4">
+                    <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-400 via-yellow-200 to-yellow-500 drop-shadow-[0_0_15px_rgba(250,204,21,0.4)] mb-2">
+                        👑 Papan Peringkat
+                    </h1>
+                    <p class="text-lg text-blue-200 font-bold" id="seasonNameDisplay">Memuat Data Season...</p>
+                </div>
+                <!-- TABS -->
+                <div class="flex justify-center mb-8 w-full">
+                    <div class="flex bg-black/40 p-1 rounded-[32px] border border-white/10 w-full max-w-md">
+                        <button id="tabGlobal" class="flex-1 py-3 font-black text-sm bg-white/20 text-white shadow-sm rounded-[28px] transition-all">🌍 Peringkat Sekolah</button>
+                        <button id="tabClass" class="flex-1 py-3 font-black text-sm text-gray-400 hover:text-white rounded-[28px] transition-all">🏫 Peringkat Kelas</button>
+                    </div>
+                </div>
+                <!-- Leaderboard Container -->
+                <div class="w-full mb-10 max-w-2xl">
+                    <div id="loadingIndicatorLB" class="flex flex-col items-center justify-center py-10 text-blue-400">
+                        <p class="font-bold animate-pulse">Mengambil data klasemen...</p>
+                    </div>
+                    <div id="leaderboardList" class="flex flex-col gap-4 hidden w-full"></div>
+                    <div id="emptyStateLB" class="hidden text-center py-10 w-full">
+                        <div class="text-5xl mb-4 opacity-50">🏜️</div>
+                        <h3 class="text-xl font-bold text-gray-400">Belum ada data skor</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MOBILE BOTTOM NAV -->
+        <div class="md:hidden fixed bottom-0 left-0 right-0 glass-panel border-t border-white/10 z-50 pointer-events-auto">
+            <div class="flex justify-around py-3 px-2">
+                <button id="navMobMap" onclick="showMap(event)" class="text-indigo-400 flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    <span class="text-[9px] font-bold">Peta</span>
+                </button>
+                <button id="navMobRank" onclick="showLeaderboard(event)" class="text-gray-500 hover:text-gray-300 flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    <span class="text-[9px] font-bold">Peringkat</span>
+                </button>
+                <button onclick="window.location.href='avatar.html'" class="text-gray-500 hover:text-gray-300 flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    <span class="text-[9px] font-bold">Profil</span>
+                </button>
+                <button id="logoutBtnMob" class="text-red-500 hover:text-red-400 flex flex-col items-center gap-1">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    <span class="text-[9px] font-bold">Keluar</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <script src="supabase_config.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script>
+        let currentUser = null;
+        let isLeaderboardLoaded = false;
+        let currentFilter = 'global';
+        let userClassName = null;
+
+        const formatNumber = (num) => num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) {
+                alert("Silakan login terlebih dahulu.");
+                window.location.href = "index.html";
+                return;
+            }
+            currentUser = session.user;
+
+            const logoutHandler = async () => {
+                await supabaseClient.auth.signOut();
+                window.location.href = "index.html";
+            };
+            if(document.getElementById('logoutBtnDesk')) document.getElementById('logoutBtnDesk').addEventListener('click', logoutHandler);
+            if(document.getElementById('logoutBtnMob')) document.getElementById('logoutBtnMob').addEventListener('click', logoutHandler);
+
+            // Init Pomodoro
+            document.getElementById('pomoPlay').addEventListener('click', togglePomo);
+            document.getElementById('pomoReset').addEventListener('click', resetPomo);
+            updatePomoDisplay();
+
+            await loadLexoraGraph();
+        });
+
+        // --- Pomodoro Timer Logic ---
+        let pomoInterval;
+        let pomoTotalTime = 25 * 60; // 25 min default
+        let pomoTimeLeft = 25 * 60;
+        let isPomoRunning = false;
+        let isPomoBreak = false;
+
+        function updatePomoDisplay() {
+            const m = Math.floor(pomoTimeLeft / 60).toString().padStart(2, '0');
+            const s = (pomoTimeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('pomoTime').innerText = `${m}:${s}`;
+            const progress = (pomoTimeLeft / pomoTotalTime) * 100;
+            document.getElementById('pomoProgress').style.width = `${progress}%`;
+        }
+
+        function togglePomo() {
+            if (isPomoRunning) {
+                clearInterval(pomoInterval);
+                isPomoRunning = false;
+                document.getElementById('pomoPlay').innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>';
+            } else {
+                isPomoRunning = true;
+                document.getElementById('pomoPlay').innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>';
+                
+                pomoInterval = setInterval(() => {
+                    pomoTimeLeft--;
+                    if (pomoTimeLeft <= 0) {
+                        clearInterval(pomoInterval);
+                        isPomoRunning = false;
+                        
+                        // Switch mode (Work 25m <-> Break 5m)
+                        isPomoBreak = !isPomoBreak;
+                        pomoTotalTime = isPomoBreak ? 5 * 60 : 25 * 60;
+                        pomoTimeLeft = pomoTotalTime;
+                        
+                        const statusEl = document.getElementById('pomoStatus');
+                        statusEl.innerText = isPomoBreak ? 'Istirahat' : 'Fokus';
+                        statusEl.className = isPomoBreak 
+                            ? "text-[9px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/30"
+                            : "text-[9px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30";
+                        
+                        document.getElementById('pomoPlay').innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>';
+                        updatePomoDisplay();
+                        
+                        // Ding sound
+                        new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3').play().catch(() => {});
+                    } else {
+                        updatePomoDisplay();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetPomo() {
+            clearInterval(pomoInterval);
+            isPomoRunning = false;
+            pomoTotalTime = isPomoBreak ? 5 * 60 : 25 * 60;
+            pomoTimeLeft = pomoTotalTime;
+            document.getElementById('pomoPlay').innerHTML = '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>';
+            updatePomoDisplay();
+        }
+
+        async function loadLexoraGraph() {
+            try {
+                // Fetch XP
+                const { data: leaderboardData } = await supabaseClient.from('leaderboard').select('total_xp').eq('user_id', currentUser.id).single();
+                if(leaderboardData) document.getElementById('xpDisplay').innerText = leaderboardData.total_xp;
+
+                // Fetch Quizzes
+                const { data: quizzes, error: qError } = await supabaseClient.from('quizzes').select('id, title, created_at').order('created_at', { ascending: true });
+                if (qError) throw qError;
+
+                // Fetch Attempts
+                const { data: attempts, error: aError } = await supabaseClient.from('quiz_attempts').select('quiz_id').eq('user_id', currentUser.id);
+                if (aError) throw aError;
+
+                const completedQuizIds = new Set(attempts.map(a => a.quiz_id));
+                
+                renderD3Graph(quizzes, completedQuizIds);
+            } catch(e) {
+                console.error(e);
+                document.getElementById('loadingDiv').innerHTML = `<p class="text-red-500 font-bold">Gagal memuat peta: ${e.message}</p>`;
+            }
+        }
+
+        function renderD3Graph(quizzes, completedQuizIds) {
+            const container = document.getElementById('graphContainer');
+            const svgGroup = d3.select('#linksGroup');
+            const htmlLayer = d3.select('#htmlLayer');
+            
+            document.getElementById('loadingDiv').classList.add('hidden');
+
+            if(quizzes.length === 0) {
+                htmlLayer.html(`<div class="text-gray-500 font-bold mt-32 text-center w-full pointer-events-auto">Belum ada rute kuis yang ditambahkan.</div>`);
+                return;
+            }
+
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+
+            let isFoundActive = false;
+            const colorPalette = ['chunky-green', 'chunky-blue', 'chunky-purple'];
+
+            // 1. Prepare Nodes
+            const nodes = quizzes.map((quiz, index) => {
+                const isCompleted = completedQuizIds.has(quiz.id);
+                let state = '';
+                let colorClass = '';
+                
+                if (isCompleted) {
+                    state = 'completed';
+                    colorClass = colorPalette[index % colorPalette.length];
+                } else if (!isFoundActive) {
+                    state = 'active';
+                    colorClass = 'chunky-orange';
+                    isFoundActive = true;
+                } else {
+                    state = 'locked';
+                    colorClass = 'chunky-gray';
+                }
+
+                // Initial position scattering (spread roughly horizontal/diagonal)
+                const startX = 200 + (index * 250) + (Math.random() * 50 - 25);
+                const startY = height/2 + (index % 2 === 0 ? -120 : 120) + (Math.random() * 50 - 25);
+
+                return {
+                    id: quiz.id,
+                    title: quiz.title,
+                    state: state,
+                    colorClass: colorClass,
+                    indexNum: index,
+                    x: startX,
+                    y: startY
+                };
+            });
+
+            // 2. Prepare Links
+            const links = [];
+            for (let i = 0; i < nodes.length - 1; i++) {
+                links.push({
+                    source: nodes[i].id,
+                    target: nodes[i + 1].id,
+                    sourceState: nodes[i].state,
+                    targetState: nodes[i+1].state
+                });
+            }
+
+            // 3. Setup Physics Force
+            const simulation = d3.forceSimulation(nodes)
+                .force("link", d3.forceLink(links).id(d => d.id).distance(220).strength(0.8))
+                .force("charge", d3.forceManyBody().strength(-800)) // Strong repel
+                .force("x", d3.forceX(d => 200 + (d.indexNum * 250)).strength(0.1)) // Pull rightwards progressively
+                .force("y", d3.forceY(d => height/2 + (d.indexNum % 2 === 0 ? -100 : 100)).strength(0.1)) // Zigzag vertically
+                .force("collide", d3.forceCollide(90));
+
+            // 4. Render Links (Straight Dashed Lines)
+            const linkSelection = svgGroup.selectAll("line")
+                .data(links)
+                .enter()
+                .append("line")
+                .attr("class", "path-link")
+                .attr("stroke", "#4b5563")
+                .attr("stroke-width", 6)
+                .attr("stroke-dasharray", "10,15")
+                .attr("stroke-linecap", "round");
+
+            // 5. Render Nodes (Flat Chunky HTML)
+            const nodeSelection = htmlLayer.selectAll("div.lexora-node")
+                .data(nodes)
+                .enter()
+                .append("div")
+                .attr("class", d => `absolute pointer-events-auto w-[72px] h-[72px] flex items-center justify-center ${d.state === 'active' ? 'z-20 node-active' : 'z-10'}`)
+                .style("transform", "translate(-50%, -50%)") // Center the 72x72 div precisely on the coordinates
+                .call(d3.drag()
+                    .on("start", dragstarted)
+                    .on("drag", dragged)
+                    .on("end", dragended));
+
+            nodeSelection.html(d => {
+                let icon = '';
+                let crown = '';
+                
+                if (d.state === 'completed') {
+                    icon = '<svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>';
+                    crown = '<div class="absolute -top-3 -right-2 text-xl drop-shadow-md z-30 pointer-events-none">👑</div>';
+                } else if (d.state === 'active') {
+                    icon = '<svg class="w-8 h-8 text-white drop-shadow-md" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>';
+                    crown = '<div class="absolute -top-10 bg-white text-black text-[10px] font-black px-2 py-1 rounded-lg shadow-lg border-2 border-gray-200 z-30 pointer-events-none whitespace-nowrap">MULAI SINI<div class="absolute w-2 h-2 bg-white border-b-2 border-r-2 border-gray-200 transform rotate-45 -bottom-[5px] left-1/2 -translate-x-1/2"></div></div>';
+                } else {
+                    icon = '<svg class="w-7 h-7 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>';
+                }
+
+                const clickAttr = d.state !== 'locked' ? `onclick="window.location.href='student.html?id=${d.id}'"` : '';
+
+                return `
+                    ${crown}
+                    <button ${clickAttr} class="chunky-btn w-full h-full ${d.colorClass} absolute inset-0" title="${d.title}">
+                        ${icon}
+                    </button>
+                    <span class="absolute top-[80px] w-32 text-center font-extrabold text-xs ${d.state === 'locked' ? 'text-gray-500' : 'text-gray-200'} drop-shadow-md pointer-events-none left-1/2 -translate-x-1/2">
+                        ${d.title}
+                    </span>
+                `;
+            });
+
+            // 6. Physics Tick Update (Straight Lines)
+            simulation.on("tick", () => {
+                linkSelection
+                    .attr("x1", d => d.source.x)
+                    .attr("y1", d => d.source.y)
+                    .attr("x2", d => d.target.x)
+                    .attr("y2", d => d.target.y);
+
+                nodeSelection
+                    .style("left", d => `${d.x}px`)
+                    .style("top", d => `${d.y}px`);
+            });
+
+            // Drag Functions
+            function dragstarted(event, d) {
+                if (!event.active) simulation.alphaTarget(0.3).restart();
+                d.fx = d.x;
+                d.fy = d.y;
+                container.style.cursor = 'grabbing';
+            }
+            function dragged(event, d) {
+                d.fx = event.x;
+                d.fy = event.y;
+            }
+            function dragended(event, d) {
+                if (!event.active) simulation.alphaTarget(0);
+                d.fx = null;
+                d.fy = null;
+                container.style.cursor = 'grab';
+            }
+
+            // Pan and Zoom
+            const zoom = d3.zoom()
+                .scaleExtent([0.5, 2])
+                .on("zoom", (event) => {
+                    d3.select('#panWrapper').style("transform", `translate(${event.transform.x}px, ${event.transform.y}px) scale(${event.transform.k})`);
+                });
+            
+            d3.select(container).call(zoom);
+
+            // Initial center pan
+            const activeNode = nodes.find(n => n.state === 'active') || nodes[0];
+            if(activeNode) {
+                const initialTransform = d3.zoomIdentity.translate(width/2 - activeNode.x, height/2 - activeNode.y).scale(1);
+                d3.select(container).call(zoom.transform, initialTransform);
+            }
+        }
+
+        // SPA Navigation Logic
+        function showMap(e) {
+            if(e) e.preventDefault();
+            document.getElementById('graphContainer').classList.remove('hidden');
+            document.getElementById('leaderboardSection').classList.add('hidden');
+            if(document.getElementById('mapLegend')) document.getElementById('mapLegend').style.display = '';
+            
+            // Update Active States
+            document.getElementById('navDeskMap').className = "sidebar-item active flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm";
+            document.getElementById('navDeskRank').className = "sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm";
+            document.getElementById('navMobMap').className = "text-indigo-400 flex flex-col items-center gap-1";
+            document.getElementById('navMobRank').className = "text-gray-500 hover:text-gray-300 flex flex-col items-center gap-1";
+        }
+
+        function showLeaderboard(e) {
+            if(e) e.preventDefault();
+            document.getElementById('graphContainer').classList.add('hidden');
+            document.getElementById('leaderboardSection').classList.remove('hidden');
+            if(document.getElementById('mapLegend')) document.getElementById('mapLegend').style.display = 'none';
+            
+            // Update Active States
+            document.getElementById('navDeskMap').className = "sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm";
+            document.getElementById('navDeskRank').className = "sidebar-item active flex items-center gap-3 px-4 py-3 rounded-lg font-medium text-sm";
+            document.getElementById('navMobMap').className = "text-gray-500 hover:text-gray-300 flex flex-col items-center gap-1";
+            document.getElementById('navMobRank').className = "text-indigo-400 flex flex-col items-center gap-1";
+
+            if (!isLeaderboardLoaded) {
+                fetchUserClassAndLoadLeaderboard();
+            }
+        }
+
+        // Leaderboard Logic
+        const tabGlobal = document.getElementById('tabGlobal');
+        const tabClass = document.getElementById('tabClass');
+
+        tabGlobal.addEventListener('click', () => {
+            currentFilter = 'global';
+            tabGlobal.className = "flex-1 py-3 font-black text-sm bg-white/20 text-white shadow-sm rounded-[28px] transition-all";
+            tabClass.className = "flex-1 py-3 font-black text-sm text-gray-400 hover:text-white rounded-[28px] transition-all";
+            renderLeaderboard();
+        });
+
+        tabClass.addEventListener('click', () => {
+            if (!userClassName) {
+                alert("Anda belum memiliki kelas yang terdaftar.");
+                return;
+            }
+            currentFilter = 'class';
+            tabClass.className = "flex-1 py-3 font-black text-sm bg-white/20 text-white shadow-sm rounded-[28px] transition-all";
+            tabGlobal.className = "flex-1 py-3 font-black text-sm text-gray-400 hover:text-white rounded-[28px] transition-all";
+            renderLeaderboard();
+        });
+
+        async function fetchUserClassAndLoadLeaderboard() {
+            try {
+                const { data: profile } = await supabaseClient.from('profiles').select('class_id').eq('id', currentUser.id).single();
+                if (profile && profile.class_id) {
+                    const { data: classData } = await supabaseClient.from('classes').select('name').eq('id', profile.class_id).single();
+                    if (classData) userClassName = classData.name;
+                }
+                await renderLeaderboard();
+                isLeaderboardLoaded = true;
+            } catch(e) {
+                console.error("Error fetching class:", e);
+            }
+        }
+
+        async function renderLeaderboard() {
+            const list = document.getElementById('leaderboardList');
+            const loading = document.getElementById('loadingIndicatorLB');
+            const empty = document.getElementById('emptyStateLB');
+            const seasonNameDisplay = document.getElementById('seasonNameDisplay');
+
+            list.innerHTML = '';
+            list.classList.add('hidden');
+            empty.classList.add('hidden');
+            loading.classList.remove('hidden');
+
+            try {
+                let query = supabaseClient.from('leaderboard').select('*').order('total_xp', { ascending: false }).limit(100);
+                if (currentFilter === 'class' && userClassName) {
+                    query = query.eq('class_name', userClassName);
+                }
+
+                const { data, error } = await query;
+                if (error) throw error;
+
+                loading.classList.add('hidden');
+
+                if (!data || data.length === 0) {
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                seasonNameDisplay.innerText = data[0].season_name || "Semua Waktu";
+                list.classList.remove('hidden');
+                
+                data.forEach((student, index) => {
+                    const rank = index + 1;
+                    let rankClass = "bg-white/5 border border-white/10 hover:bg-white/10";
+                    let badgeClass = "rank-badge-default";
+                    let crownHtml = "";
+
+                    if (rank === 1) {
+                        rankClass = "rank-1 transform scale-[1.02] shadow-lg shadow-yellow-500/20";
+                        badgeClass = "rank-badge-1";
+                        crownHtml = '<div class="absolute -top-3 -left-3 text-3xl drop-shadow-md transform -rotate-12">👑</div>';
+                    } else if (rank === 2) {
+                        rankClass = "rank-2";
+                        badgeClass = "rank-badge-2";
+                    } else if (rank === 3) {
+                        rankClass = "rank-3";
+                        badgeClass = "rank-badge-3";
+                    }
+
+                    const xpText = formatNumber(student.total_xp);
+                    const className = student.class_name ? `<span class="bg-blue-900/50 text-blue-300 text-[10px] px-2 py-1 rounded-md border border-blue-500/30">${student.class_name}</span>` : "";
+
+                    const rowHtml = `
+                        <div class="relative flex items-center p-4 rounded-[28px] transition-all duration-300 ${rankClass}">
+                            ${crownHtml}
+                            <div class="w-12 h-12 shrink-0 rounded-[20px] flex items-center justify-center font-black text-lg mr-4 shadow-inner ${badgeClass}">
+                                #${rank}
+                            </div>
+                            <div class="flex-1 min-w-0 flex flex-col justify-center">
+                                <h2 class="text-base font-bold truncate text-white">${student.full_name}</h2>
+                                <div class="mt-1">${className}</div>
+                            </div>
+                            <div class="text-right shrink-0 ml-4">
+                                <div class="text-xl font-black text-[#1cb0f6] drop-shadow-[0_0_10px_rgba(28,176,246,0.5)] flex items-baseline gap-1">
+                                    ${xpText} <span class="text-[10px] text-blue-300 uppercase tracking-wider font-bold">XP</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    list.insertAdjacentHTML('beforeend', rowHtml);
+                });
+            } catch (err) {
+                console.error("Leaderboard Error:", err);
+                loading.innerHTML = `<div class="text-red-400 font-bold">Gagal memuat: ${err.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

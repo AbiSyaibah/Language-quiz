@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Theme Editor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;0,900;1,700;1,900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+        
+        /* Dynamic Theme Variables */
+        :root {
+            --primary: #1cb0f6;
+            --correct: #58cc02;
+            --wrong: #ff4b4b;
+        }
+
+        .theme-primary-text { color: var(--primary); text-shadow: 0 0 10px var(--primary); }
+        .theme-primary-bg { background-color: var(--primary); }
+        .theme-primary-border { border-color: var(--primary); }
+        
+        .theme-correct-bg { background-color: var(--correct); }
+        .theme-correct-border { border-color: var(--correct); }
+
+        .theme-wrong-bg { background-color: var(--wrong); }
+        .theme-wrong-border { border-color: var(--wrong); }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen text-white overflow-hidden relative" id="mainBody">
+
+    <!-- Background Layer -->
+    <div id="bgLayer" class="absolute inset-0 z-0 bg-cover bg-center cursor-pointer transition-all duration-300 hover:opacity-80" style="background-image: url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2070');" title="Klik untuk ganti background">
+        <div class="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity bg-black/50">
+            <span class="text-2xl font-black drop-shadow-lg flex items-center gap-2">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                Ganti Background
+            </span>
+        </div>
+    </div>
+    
+    <video id="bgVideoLayer" class="absolute inset-0 w-full h-full object-cover z-0 hidden pointer-events-none" autoplay loop muted></video>
+
+    <!-- UI MOCKUP -->
+    <div class="relative z-10 w-full h-screen flex">
+        
+        <!-- Center Mockup -->
+        <div class="flex-1 flex flex-col items-center justify-center p-8 pointer-events-none">
+            <div class="glass-panel p-8 rounded-3xl w-full max-w-xl border-2 theme-primary-border shadow-[0_0_40px_rgba(28,176,246,0.3)] transition-all">
+                <h2 class="text-3xl font-black mb-8 text-center theme-primary-text transition-colors">Ini Contoh Kuis Santri</h2>
+                
+                <div class="space-y-4">
+                    <button class="w-full text-left p-5 rounded-2xl border-2 theme-primary-border bg-gray-800/50 hover:bg-gray-700 font-bold text-xl flex items-center gap-4 transition-all">
+                        <span class="w-8 h-8 rounded-lg border-2 theme-primary-border flex items-center justify-center text-sm">A</span>
+                        Pilihan Biasa (Primary)
+                    </button>
+                    
+                    <button class="w-full text-left p-5 rounded-2xl border-2 theme-correct-border theme-correct-bg font-bold text-xl flex items-center gap-4 transition-all text-white shadow-[0_0_20px_rgba(88,204,2,0.4)]">
+                        <span class="w-8 h-8 rounded-lg border-2 border-white flex items-center justify-center text-sm">B</span>
+                        Pilihan Benar (Correct)
+                    </button>
+                    
+                    <button class="w-full text-left p-5 rounded-2xl border-2 theme-wrong-border theme-wrong-bg font-bold text-xl flex items-center gap-4 transition-all text-white shadow-[0_0_20px_rgba(255,75,75,0.4)]">
+                        <span class="w-8 h-8 rounded-lg border-2 border-white flex items-center justify-center text-sm">C</span>
+                        Pilihan Salah (Wrong)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Panel -->
+        <div class="w-96 bg-white/10 backdrop-blur-xl border-l border-white/20 p-6 flex flex-col z-20 overflow-y-auto">
+            <h1 class="text-2xl font-black mb-6 flex items-center gap-2">
+                <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+                Editor Tema
+            </h1>
+
+            <div class="space-y-6">
+                <!-- Colors -->
+                <div class="bg-black/30 p-4 rounded-xl border border-white/10">
+                    <h3 class="text-sm font-bold text-gray-400 uppercase mb-4 tracking-wider">Palette Warna</h3>
+                    
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="font-bold text-sm">Warna Utama (Tombol & Border)</label>
+                        <input type="color" id="primaryColorInput" class="h-10 w-16 rounded cursor-pointer border-0 bg-transparent" value="#1cb0f6">
+                    </div>
+                    
+                    <div class="h-px bg-white/10 w-full my-3"></div>
+
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="font-bold text-sm">Warna Background (Benar)</label>
+                        <input type="color" id="correctColorInput" class="h-10 w-16 rounded cursor-pointer border-0 bg-transparent" value="#58cc02">
+                    </div>
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="font-bold text-sm text-gray-400">Warna Teks (Benar)</label>
+                        <input type="color" id="correctTextColorInput" class="h-8 w-12 rounded cursor-pointer border-0 bg-transparent" value="#ffffff">
+                    </div>
+                    
+                    <div class="h-px bg-white/10 w-full my-3"></div>
+
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="font-bold text-sm">Warna Background (Salah)</label>
+                        <input type="color" id="wrongColorInput" class="h-10 w-16 rounded cursor-pointer border-0 bg-transparent" value="#ff4b4b">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-sm text-gray-400">Warna Teks (Salah)</label>
+                        <input type="color" id="wrongTextColorInput" class="h-8 w-12 rounded cursor-pointer border-0 bg-transparent" value="#ffffff">
+                    </div>
+                </div>
+
+                <div id="saveMsg" class="hidden p-3 rounded-xl font-bold text-center text-sm"></div>
+
+                <button id="saveThemeBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-black py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                    Simpan Perubahan
+                </button>
+                
+                <p class="text-xs text-gray-400 text-center mt-4">Peringatan: Jika Anda ingin upload foto dari komputer, pastikan Anda punya Bucket "assets" di Supabase. Jika belum, gunakan opsi URL.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Background Modal -->
+    <div id="bgModal" class="fixed inset-0 bg-black/80 z-50 flex items-center justify-center hidden backdrop-blur-sm">
+        <div class="bg-gray-900 p-8 rounded-3xl w-full max-w-md border border-gray-700 shadow-2xl relative">
+            <button id="closeModal" class="absolute top-4 right-4 text-gray-400 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            
+            <h3 class="text-xl font-black mb-6 text-white">Ganti Background</h3>
+            
+            <div class="mb-4">
+                <label class="block text-sm font-bold text-gray-400 mb-2">Opsi 1: Tempel Link (URL Foto/Video mp4)</label>
+                <input type="text" id="bgUrlField" class="w-full p-4 bg-black border border-gray-700 rounded-xl focus:border-purple-500 focus:outline-none text-white" placeholder="https://...">
+            </div>
+            
+            <div class="flex items-center gap-4 my-6">
+                <div class="h-px bg-gray-700 flex-1"></div>
+                <span class="text-gray-500 text-sm font-bold">ATAU</span>
+                <div class="h-px bg-gray-700 flex-1"></div>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-gray-400 mb-2">Opsi 2: Upload File Lokal</label>
+                <input type="file" id="bgUploadField" accept="image/*,video/mp4" class="w-full p-3 bg-black border border-gray-700 rounded-xl text-sm text-gray-300 cursor-pointer">
+                <p id="uploadStatus" class="text-xs text-yellow-500 mt-2 hidden">Mengupload ke Supabase...</p>
+            </div>
+
+            <button id="applyBgBtn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl hover:bg-blue-500 transition-all">Terapkan Background</button>
+        </div>
+    </div>
+
+    <script src="supabase_config.js"></script>
+    <script>
+        // DOM Elements
+        const root = document.documentElement;
+        const bgLayer = document.getElementById('bgLayer');
+        const bgVideoLayer = document.getElementById('bgVideoLayer');
+        const bgModal = document.getElementById('bgModal');
+        
+        let currentConfig = {
+            primary_color: '#1cb0f6',
+            correct_color: '#58cc02',
+            correct_text_color: '#ffffff',
+            wrong_color: '#ff4b4b',
+            wrong_text_color: '#ffffff',
+            background_url: 'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2070',
+            background_type: 'image'
+        };
+
+        // Color Pickers
+        document.getElementById('primaryColorInput').addEventListener('input', (e) => {
+            currentConfig.primary_color = e.target.value;
+            root.style.setProperty('--primary', e.target.value);
+            const r = parseInt(e.target.value.substr(1,2),16);
+            const g = parseInt(e.target.value.substr(3,2),16);
+            const b = parseInt(e.target.value.substr(5,2),16);
+            document.querySelector('.glass-panel').style.boxShadow = `0 0 40px rgba(${r},${g},${b},0.3)`;
+        });
+
+        document.getElementById('correctColorInput').addEventListener('input', (e) => {
+            currentConfig.correct_color = e.target.value;
+            root.style.setProperty('--correct', e.target.value);
+        });
+
+        document.getElementById('correctTextColorInput').addEventListener('input', (e) => {
+            currentConfig.correct_text_color = e.target.value;
+            document.querySelector('.theme-correct-bg').style.color = e.target.value;
+        });
+
+        document.getElementById('wrongColorInput').addEventListener('input', (e) => {
+            currentConfig.wrong_color = e.target.value;
+            root.style.setProperty('--wrong', e.target.value);
+        });
+
+        document.getElementById('wrongTextColorInput').addEventListener('input', (e) => {
+            currentConfig.wrong_text_color = e.target.value;
+            document.querySelector('.theme-wrong-bg').style.color = e.target.value;
+        });
+
+        // Background Modal Handlers
+        bgLayer.addEventListener('click', () => bgModal.classList.remove('hidden'));
+        document.getElementById('closeModal').addEventListener('click', () => bgModal.classList.add('hidden'));
+
+        function applyBgVisuals(url, isVideo) {
+            if (isVideo) {
+                bgLayer.style.backgroundImage = 'none';
+                bgVideoLayer.src = url;
+                bgVideoLayer.classList.remove('hidden');
+            } else {
+                bgVideoLayer.classList.add('hidden');
+                bgVideoLayer.src = "";
+                bgLayer.style.backgroundImage = `url('${url}')`;
+            }
+            currentConfig.background_url = url;
+            currentConfig.background_type = isVideo ? 'video' : 'image';
+        }
+
+        document.getElementById('applyBgBtn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('bgUploadField');
+            const urlInput = document.getElementById('bgUrlField').value.trim();
+            const status = document.getElementById('uploadStatus');
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                status.classList.remove('hidden');
+                status.className = "text-xs text-yellow-500 mt-2";
+                status.innerText = "Mengupload...";
+                
+                try {
+                    const ext = file.name.split('.').pop();
+                    const fileName = `bg_${Date.now()}.${ext}`;
+                    const { data, error } = await supabaseClient.storage.from('assets').upload(fileName, file);
+                    if (error) throw error;
+                    
+                    const { data: publicUrlData } = supabaseClient.storage.from('assets').getPublicUrl(fileName);
+                    applyBgVisuals(publicUrlData.publicUrl, file.type.startsWith('video'));
+                    bgModal.classList.add('hidden');
+                } catch(e) {
+                    console.error(e);
+                    status.className = "text-xs text-red-500 mt-2 font-bold";
+                    status.innerText = "Upload gagal! Pastikan Anda sudah membuat bucket 'assets' tipe Public di Supabase Storage.";
+                    return;
+                }
+            } else if (urlInput) {
+                const isVideo = urlInput.endsWith('.mp4') || urlInput.endsWith('.webm');
+                applyBgVisuals(urlInput, isVideo);
+                bgModal.classList.add('hidden');
+            }
+        });
+
+        // Save to DB
+        document.getElementById('saveThemeBtn').addEventListener('click', async () => {
+            const msg = document.getElementById('saveMsg');
+            const btn = document.getElementById('saveThemeBtn');
+            btn.innerHTML = '<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Menyimpan...';
+            
+            const { error } = await supabaseClient.from('app_settings').upsert({ id: 1, theme_config: currentConfig });
+            
+            msg.classList.remove('hidden');
+            if (error) {
+                msg.className = "p-3 rounded-xl font-bold text-center text-sm bg-red-500/20 text-red-400 border border-red-500/30";
+                msg.innerText = error.message;
+            } else {
+                msg.className = "p-3 rounded-xl font-bold text-center text-sm bg-green-500/20 text-green-400 border border-green-500/30";
+                msg.innerText = "Tema disimpan! Layar siswa akan berubah.";
+            }
+            
+            btn.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg> Simpan Perubahan';
+        });
+
+        // Load Initial
+        window.addEventListener('DOMContentLoaded', async () => {
+            const { data, error } = await supabaseClient.from('app_settings').select('theme_config').eq('id', 1).single();
+            if (data && data.theme_config) {
+                currentConfig = { ...currentConfig, ...data.theme_config };
+                
+                if(currentConfig.primary_color) {
+                    document.getElementById('primaryColorInput').value = currentConfig.primary_color;
+                    root.style.setProperty('--primary', currentConfig.primary_color);
+                    const r = parseInt(currentConfig.primary_color.substr(1,2),16);
+                    const g = parseInt(currentConfig.primary_color.substr(3,2),16);
+                    const b = parseInt(currentConfig.primary_color.substr(5,2),16);
+                    document.querySelector('.glass-panel').style.boxShadow = `0 0 40px rgba(${r},${g},${b},0.3)`;
+                }
+                
+                if(currentConfig.correct_color) {
+                    document.getElementById('correctColorInput').value = currentConfig.correct_color;
+                    root.style.setProperty('--correct', currentConfig.correct_color);
+                }
+                if(currentConfig.correct_text_color) {
+                    document.getElementById('correctTextColorInput').value = currentConfig.correct_text_color;
+                    document.querySelector('.theme-correct-bg').style.color = currentConfig.correct_text_color;
+                }
+                
+                if(currentConfig.wrong_color) {
+                    document.getElementById('wrongColorInput').value = currentConfig.wrong_color;
+                    root.style.setProperty('--wrong', currentConfig.wrong_color);
+                }
+                if(currentConfig.wrong_text_color) {
+                    document.getElementById('wrongTextColorInput').value = currentConfig.wrong_text_color;
+                    document.querySelector('.theme-wrong-bg').style.color = currentConfig.wrong_text_color;
+                }
+
+                applyBgVisuals(currentConfig.background_url, currentConfig.background_type === 'video');
+            }
+        });
+    </script>
+</body>
+</html>

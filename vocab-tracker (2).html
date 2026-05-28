@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lexicon — Vocabulary Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1209;
+    --paper: #f5f0e8;
+    --parchment: #ede6d4;
+    --cream: #faf7f2;
+    --amber: #c8860a;
+    --amber-light: #f0c040;
+    --amber-pale: #fdf5e6;
+    --rust: #a03020;
+    --sage: #5a7a5a;
+    --sage-light: #e8f0e8;
+    --muted: #7a6a50;
+    --border: #d4c8a8;
+    --shadow: 0 2px 12px rgba(26,18,9,0.10);
+    --shadow-lg: 0 8px 40px rgba(26,18,9,0.15);
+    
+    /* SRS Stage Background Colors */
+    --bg-stage-0: #ffffff; /* New: White */
+    --bg-stage-1: #fdf5e6; /* Bronze: Pale Amber */
+    --bg-stage-2: #f0f4f8; /* Silver: Pale Slate */
+    --bg-stage-3: #fef8e7; /* Gold: Pale Yellow */
+    --bg-stage-4: #e8f4f8; /* Platinum: Pale Cyan/Blue */
+    --bg-stage-5: #c5e1c5; /* Mastered: Contrasting Green */
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 50%, rgba(200,134,10,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(90,122,90,0.05) 0%, transparent 50%);
+  }
+
+  /* NAV */
+  nav {
+    background: var(--ink);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    box-shadow: 0 2px 20px rgba(26,18,9,0.3);
+  }
+  .nav-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--amber-light);
+    letter-spacing: 0.02em;
+  }
+  .nav-brand span { color: var(--paper); font-style: italic; }
+  .nav-links { display: flex; gap: 0.25rem; }
+  .nav-btn {
+    background: none; border: none; cursor: pointer;
+    color: #a09080; font-family: 'DM Mono', monospace; font-size: 0.75rem;
+    padding: 0.45rem 1rem; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { color: var(--paper); background: rgba(255,255,255,0.08); }
+  .nav-btn.active { color: var(--amber-light); background: rgba(200,134,10,0.15); }
+
+  /* PAGES */
+  .page { display: none; min-height: calc(100vh - 60px); padding: 2.5rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .page.active { display: block; }
+
+  /* HERO */
+  .page-header { margin-bottom: 2.5rem; }
+  .page-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem; font-weight: 700;
+    color: var(--ink); line-height: 1.2;
+  }
+  .page-title em { color: var(--amber); font-style: italic; }
+  .page-subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; font-weight: 300; }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1rem; margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--cream); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.2rem 1.5rem;
+    display: flex; flex-direction: column; gap: 0.2rem;
+  }
+  .stat-label { font-family: 'DM Mono', monospace; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .stat-value { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 700; color: var(--ink); }
+  .stat-value.green { color: var(--sage); }
+  .stat-value.amber { color: var(--amber); }
+
+  /* SEARCH & FILTER */
+  .toolbar { display: flex; gap: 0.75rem; margin-bottom: 1.5rem; align-items: center; flex-wrap: wrap; position: relative; z-index: 10; }
+  .search-wrap { flex: 1; min-width: 200px; position: relative; }
+  .search-wrap input {
+    width: 100%; padding: 0.65rem 1rem 0.65rem 2.5rem;
+    border: 1.5px solid var(--border); border-radius: 8px;
+    background: var(--cream); color: var(--ink);
+    font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .search-wrap input:focus { border-color: var(--amber); }
+  .search-wrap::before {
+    content: '⌕'; position: absolute; left: 0.75rem; top: 50%;
+    transform: translateY(-50%); color: var(--muted); font-size: 1.1rem; pointer-events: none;
+  }
+  .filter-btn {
+    padding: 0.65rem 1.2rem; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--cream); color: var(--muted); cursor: pointer;
+    font-family: 'DM Mono', monospace; font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.07em; transition: all 0.18s;
+  }
+  .filter-btn:hover, .filter-btn.active { border-color: var(--amber); color: var(--amber); background: var(--amber-pale); }
+
+  /* WORD GRID & 2D FLIP CARDS */
+  .word-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 1.25rem; }
+  .word-card {
+    background: none;
+    border: none;
+    height: 235px;
+    cursor: pointer;
+    position: relative;
+    animation: cardIn 0.3s ease;
+  }
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Custom View Transitions for Smooth, Bouncy List Sorting */
+  ::view-transition-group(*) {
+    animation-duration: 0.65s;
+    animation-timing-function: cubic-bezier(0.34, 1.3, 0.64, 1);
+  }
+
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  .word-card.flipped .card-inner {
+    transform: scaleX(-1);
+  }
+
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--cream);
+    padding: 1.1rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: opacity 0.3s, border-color 0.22s, box-shadow 0.22s;
+  }
+
+  .card-front {
+    z-index: 2;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .card-back {
+    z-index: 1;
+    opacity: 0;
+    transform: scaleX(-1); /* Keep text un-mirrored when flipped */
+    pointer-events: none;
+  }
+
+  .word-card.flipped .card-front {
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .word-card.flipped .card-back {
+    z-index: 2;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Interaction and highlighting state styling applied on faces */
+  .word-card:hover .card-front, .word-card:hover .card-back {
+    border-color: var(--amber);
+    box-shadow: var(--shadow);
+  }
+
+  /* Mastered State styling */
+  .word-card.mastered {
+    opacity: 0.82;
+  }
+  .word-card.mastered:hover {
+    opacity: 1;
+  }
+  .word-card.mastered .card-front, .word-card.mastered .card-back {
+    border-color: var(--border);
+    background: var(--cream);
+  }
+  .word-card.mastered:hover .card-front, .word-card.mastered:hover .card-back {
+    border-color: var(--sage);
+  }
+
+  /* Due State styling */
+  .word-card.due .card-front, .word-card.due .card-back {
+    border-color: var(--amber);
+    box-shadow: 0 0 0 2px var(--amber-pale), var(--shadow);
+  }
+
+  /* Classic Known State styling */
+  .word-card.known .card-front, .word-card.known .card-back {
+    border-left: 4px solid var(--sage);
+  }
+
+  .word-title { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+  .word-pos { font-family: 'DM Mono', monospace; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--amber); margin-left: 0.5rem; }
+  
+  .word-meaning {
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin-top: 0.4rem;
+    overflow-y: auto;
+    max-height: 60px;
+    padding-right: 0.2rem;
+  }
+  .word-example {
+    margin-top: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    background: var(--parchment);
+    border-radius: 6px;
+    border-left: 3px solid var(--amber);
+    font-style: italic;
+    font-size: 0.8rem;
+    color: var(--muted);
+    line-height: 1.4;
+    overflow-y: auto;
+    max-height: 50px;
+  }
+  .word-footer { display: flex; align-items: center; justify-content: space-between; }
+  .word-badge {
+    font-family: 'DM Mono', monospace; font-size: 0.62rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 0.25rem 0.65rem; border-radius: 20px;
+    background: var(--amber-pale); color: var(--amber);
+  }
+  .word-date { font-size: 0.7rem; color: #b0a080; }
+
+  /* CIRCLE ACTIONS FOR BACK FACE */
+  .card-actions-circle {
+    display: flex;
+    justify-content: center;
+    gap: 1.2rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+
+  .circle-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: var(--cream);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+
+  .circle-btn-forgot {
+    color: var(--rust);
+    border-color: rgba(160, 48, 32, 0.3);
+  }
+  .circle-btn-forgot:hover {
+    background: #fde8e8;
+    border-color: var(--rust);
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(160, 48, 32, 0.25);
+  }
+
+  .circle-btn-got-it {
+    color: var(--sage);
+    border-color: rgba(90, 122, 90, 0.3);
+  }
+  .circle-btn-got-it:hover {
+    background: var(--sage);
+    color: white;
+    border-color: var(--sage);
+    transform: scale(1.15) translateY(-2px);
+    box-shadow: 0 8px 16px rgba(90, 122, 90, 0.25);
+  }
+  .circle-btn-got-it:active {
+    transform: scale(0.95);
+  }
+
+  .circle-btn-study-again {
+    color: var(--amber);
+    border-color: rgba(200, 134, 10, 0.3);
+    font-size: 0.72rem;
+    width: auto;
+    height: 36px;
+    border-radius: 18px;
+    padding: 0 1rem;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .circle-btn-study-again:hover {
+    background: var(--amber-pale);
+    border-color: var(--amber);
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(200, 134, 10, 0.25);
+  }
+
+  .circle-btn-classic {
+    color: var(--muted);
+    border-color: var(--border);
+  }
+  .circle-btn-classic:hover {
+    border-color: var(--sage);
+    color: white;
+    background: var(--sage);
+    transform: scale(1.15) translateY(-2px);
+    box-shadow: 0 8px 16px rgba(90, 122, 90, 0.25);
+  }
+  .circle-btn-classic.active {
+    background: var(--sage);
+    border-color: var(--sage);
+    color: white;
+  }
+
+
+  /* UPLOAD PAGE */
+  .upload-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+  @media (max-width: 720px) { .upload-layout { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--cream); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 1.8rem;
+  }
+  .panel-title {
+    font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700;
+    color: var(--ink); margin-bottom: 0.3rem;
+  }
+  .panel-desc { font-size: 0.83rem; color: var(--muted); margin-bottom: 1.4rem; line-height: 1.5; }
+
+  .drop-zone {
+    border: 2px dashed var(--border); border-radius: 12px;
+    padding: 2.5rem 1.5rem; text-align: center; cursor: pointer;
+    transition: all 0.22s; background: var(--paper);
+  }
+  .drop-zone:hover, .drop-zone.dragover { border-color: var(--amber); background: var(--amber-pale); }
+  .drop-zone-icon { font-size: 2.2rem; margin-bottom: 0.8rem; }
+  .drop-zone-text { font-size: 0.88rem; color: var(--muted); }
+  .drop-zone-text strong { color: var(--amber); }
+  #file-input { display: none; }
+
+  .json-preview {
+    margin-top: 1rem; background: var(--ink); color: #d4c8a8;
+    border-radius: 8px; padding: 1rem; font-family: 'DM Mono', monospace;
+    font-size: 0.72rem; line-height: 1.6; max-height: 200px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  .code-block {
+    background: var(--ink); color: #d4c8a8; border-radius: 10px;
+    padding: 1rem 1.2rem; font-family: 'DM Mono', monospace;
+    font-size: 0.73rem; line-height: 1.7; overflow-x: auto; white-space: pre;
+    margin-top: 0.5rem;
+  }
+  .code-block .key { color: var(--amber-light); }
+  .code-block .str { color: #a8d4a8; }
+  .code-block .bracket { color: #d4c8a8; }
+
+  /* BUTTONS */
+  .btn {
+    padding: 0.75rem 1.8rem; border-radius: 8px; border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 500;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 0.5rem;
+  }
+  .btn-primary { background: var(--amber); color: white; }
+  .btn-primary:hover { background: #b07808; transform: translateY(-1px); }
+  .btn-primary:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+  .btn-ghost { background: transparent; border: 1.5px solid var(--border); color: var(--muted); }
+  .btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+
+  /* SETTINGS */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 720px) { .settings-grid { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field label { font-family: 'DM Mono', monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .field input, .field textarea {
+    padding: 0.7rem 1rem; border: 1.5px solid var(--border); border-radius: 8px;
+    background: var(--paper); color: var(--ink);
+    font-family: 'DM Mono', monospace; font-size: 0.82rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--amber); }
+  .field-full { grid-column: 1 / -1; }
+
+  /* TOAST */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+    background: var(--ink); color: var(--paper);
+    padding: 0.85rem 1.4rem; border-radius: 10px;
+    font-size: 0.85rem; box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    display: flex; align-items: center; gap: 0.6rem;
+  }
+  #toast.show { opacity: 1; }
+  #toast.success .toast-dot { background: var(--sage); }
+  #toast.error .toast-dot { background: var(--rust); }
+  .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center; padding: 4rem 2rem; color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 1rem; opacity: 0.5; }
+  .empty-text { font-size: 1rem; }
+  .empty-sub { font-size: 0.83rem; margin-top: 0.4rem; }
+
+  /* LOADING */
+  .loading-spinner {
+    display: inline-block; width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3); border-top-color: white;
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* DB SETUP INSTRUCTIONS */
+  .setup-panel {
+    background: #0d1117; border-radius: 14px; padding: 1.5rem;
+    border: 1px solid #2a2a2a; margin-top: 1.5rem;
+  }
+  .setup-panel h3 { color: var(--amber-light); font-family: 'DM Mono', monospace; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 1rem; }
+  .setup-step { display: flex; gap: 0.8rem; margin-bottom: 1rem; }
+  .step-num {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    background: var(--amber); color: white; font-size: 0.7rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 0.1rem;
+  }
+  .step-text { color: #c0b090; font-size: 0.82rem; line-height: 1.5; }
+  .step-text code { color: var(--amber-light); font-family: 'DM Mono', monospace; font-size: 0.78rem; }
+
+  .sql-block {
+    background: #161b22; border: 1px solid #2a2a2a; border-radius: 8px;
+    padding: 1rem; font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    color: #a8d4ff; line-height: 1.7; overflow-x: auto; white-space: pre;
+    margin-top: 0.5rem; cursor: pointer;
+  }
+  .sql-block:hover { border-color: var(--amber); }
+
+  .preview-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+  .preview-table th { text-align: left; padding: 0.5rem; font-family: 'DM Mono', monospace; font-size: 0.68rem; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+  .preview-table td { padding: 0.5rem; font-size: 0.82rem; border-bottom: 1px solid var(--parchment); vertical-align: top; }
+  .preview-table td:first-child { font-weight: 600; color: var(--ink); }
+
+  .progress-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin-top: 0.5rem; }
+  .progress-fill { height: 100%; background: var(--amber); border-radius: 2px; transition: width 0.4s; }
+
+  #upload-status { margin-top: 1rem; font-size: 0.83rem; color: var(--muted); }
+
+  /* INPUT TABS */
+  .input-tabs { display: flex; gap: 0.5rem; margin-bottom: 0.2rem; }
+  .input-tab {
+    flex: 1; padding: 0.55rem 1rem; border-radius: 8px;
+    border: 1.5px solid var(--border); background: var(--paper);
+    color: var(--muted); cursor: pointer;
+    font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    transition: all 0.18s;
+  }
+  .input-tab:hover { border-color: var(--amber); color: var(--amber); }
+  .input-tab.active { background: var(--amber); border-color: var(--amber); color: white; }
+
+  /* SRS BADGES & STAGE CONTROLS */
+  .srs-badge {
+    font-family: 'DM Mono', monospace; font-size: 0.62rem;
+    text-transform: uppercase; letter-spacing: 0.1em;
+    padding: 0.25rem 0.65rem; border-radius: 20px;
+    font-weight: 500; display: inline-flex; align-items: center; gap: 0.3rem;
+  }
+  .srs-stage-0 { background: #e2e8f0; color: #4a5568; } /* 🌱 New */
+  .srs-stage-1 { background: #feebc8; color: #c05621; } /* 🥉 Bronze */
+  .srs-stage-2 { background: #edf2f7; color: #4a5568; } /* 🥈 Silver */
+  .srs-stage-3 { background: #fef3c7; color: #d97706; } /* 🥇 Gold */
+  .srs-stage-4 { background: #e0f2fe; color: #0369a1; } /* 💎 Platinum */
+  .srs-stage-5 { background: var(--sage-light); color: var(--sage); } /* 🏆 Mastered */
+
+  .srs-dots { display: flex; gap: 4px; margin-top: 0.4rem; align-items: center; }
+  .srs-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); }
+  .srs-dot.active { background: var(--amber); }
+  .srs-dot.active.mastered { background: var(--sage); }
+
+  .review-due-indicator {
+    background: var(--rust); color: white;
+    font-family: 'DM Mono', monospace; font-size: 0.6rem;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    padding: 0.15rem 0.45rem; border-radius: 4px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { opacity: 0.7; }
+    50% { opacity: 1; }
+    100% { opacity: 0.7; }
+  }
+
+
+  
+  /* SORT & FILTER SELECTOR */
+  .sort-select {
+    padding: 0.65rem 1rem; border-radius: 8px; border: 1.5px solid var(--border);
+    background: var(--cream); color: var(--ink); cursor: pointer;
+    font-family: 'DM Mono', monospace; font-size: 0.72rem; text-transform: uppercase;
+    letter-spacing: 0.05em; outline: none; transition: all 0.18s;
+  }
+  .sort-select:hover { border-color: var(--amber); }
+  .sort-select:focus { border-color: var(--amber); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">Lexi<span>con</span></div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('vocab')">📚 Vocabulary</button>
+    <button class="nav-btn" onclick="showPage('upload')">📤 Upload</button>
+    <button class="nav-btn" onclick="showPage('settings')">⚙ Settings</button>
+  </div>
+</nav>
+
+<!-- VOCABULARY PAGE -->
+<div id="page-vocab" class="page active">
+  <div class="page-header">
+    <h1 class="page-title">Your <em>Lexicon</em></h1>
+    <p class="page-subtitle">Words you've encountered and acquired on your learning journey.</p>
+  </div>
+
+  <!-- SRS UPGRADE BANNER -->
+  <div id="srs-upgrade-banner" style="display:none; background: var(--amber-pale); border: 1.5px solid var(--amber); border-radius: 12px; padding: 1rem 1.4rem; margin-bottom: 2rem; align-items: center; justify-content: space-between; gap: 1rem; animation: cardIn 0.3s ease;">
+    <div style="display: flex; align-items: center; gap: 0.8rem;">
+      <span style="font-size: 1.6rem;">💡</span>
+      <div>
+        <h4 style="font-weight: 600; font-size: 0.92rem; color: var(--ink);">Upgrade to Spaced Repetition (SRS)!</h4>
+        <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem;">Boost your learning efficiency with Leitner system boxes, recall intervals, and automated reviews.</p>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="showPage('settings'); setTimeout(() => document.getElementById('sql-upgrade-block').scrollIntoView({behavior:'smooth'}), 150);" style="padding: 0.45rem 1.1rem; font-size: 0.78rem; flex-shrink: 0; white-space: nowrap;">Upgrade Now</button>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-card">
+      <span class="stat-label">Total Words</span>
+      <span class="stat-value" id="stat-total">—</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Known</span>
+      <span class="stat-value green" id="stat-known">—</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Learning</span>
+      <span class="stat-value amber" id="stat-learning">—</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="Search words…" oninput="filterWords()">
+    </div>
+    <button class="filter-btn active" id="filter-btn-all" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn" id="filter-btn-due" onclick="setFilter('due', this)" style="display:none">Review Due 🔴</button>
+    <button class="filter-btn" id="filter-btn-learning" onclick="setFilter('learning', this)">Learning</button>
+    <button class="filter-btn" id="filter-btn-known" onclick="setFilter('known', this)">Known ✓</button>
+    
+    <select id="sort-select" class="sort-select" onchange="changeSort(this.value)">
+      <option id="sort-opt-priority" value="priority">Review Priority</option>
+      <option value="newest">Date Added</option>
+      <option value="alpha">Alphabetical</option>
+    </select>
+  </div>
+
+  <div id="word-grid" class="word-grid">
+    <div class="empty">
+      <div class="empty-icon">📖</div>
+      <div class="empty-text">No words yet</div>
+      <div class="empty-sub">Upload a JSON file to populate your vocabulary</div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD PAGE -->
+<div id="page-upload" class="page">
+  <div class="page-header">
+    <h1 class="page-title">Upload <em>Words</em></h1>
+    <p class="page-subtitle">Import vocabulary from a JSON file or paste JSON directly.</p>
+  </div>
+
+  <div class="upload-layout">
+    <div>
+      <div class="panel">
+        <!-- TAB SWITCHER -->
+        <div class="input-tabs">
+          <button class="input-tab active" onclick="switchTab('file', this)">📂 File Upload</button>
+          <button class="input-tab" onclick="switchTab('paste', this)">📋 Paste JSON</button>
+        </div>
+
+        <!-- FILE TAB -->
+        <div id="tab-file">
+          <div class="panel-desc" style="margin-top:0.8rem;">Select or drag & drop a JSON file. Duplicates are skipped automatically.</div>
+          <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+            <div class="drop-zone-icon">🗂</div>
+            <div class="drop-zone-text"><strong>Click to browse</strong> or drag & drop<br><small>Accepts .json files</small></div>
+          </div>
+          <input type="file" id="file-input" accept=".json" onchange="handleFile(this.files[0])">
+        </div>
+
+        <!-- PASTE TAB -->
+        <div id="tab-paste" style="display:none">
+          <div class="panel-desc" style="margin-top:0.8rem;">Paste your JSON array directly below, then click Parse.</div>
+          <textarea id="json-paste-input" placeholder='[&#10;  {&#10;    "word": "ephemeral",&#10;    "meaning": "lasting for a very short time",&#10;    "example": "The ephemeral beauty of cherry blossoms."&#10;  }&#10;]' style="width:100%;height:180px;resize:vertical;padding:0.8rem 1rem;border:1.5px solid var(--border);border-radius:10px;background:var(--ink);color:#d4c8a8;font-family:'DM Mono',monospace;font-size:0.76rem;line-height:1.6;outline:none;transition:border-color 0.2s;" onfocus="this.style.borderColor='var(--amber)'" onblur="this.style.borderColor='var(--border)'"></textarea>
+          <button class="btn btn-ghost" style="margin-top:0.6rem;width:100%;justify-content:center;" onclick="parsePaste()">Parse JSON</button>
+        </div>
+
+        <div id="json-preview" class="json-preview" style="display:none"></div>
+        <div id="upload-status"></div>
+        <div id="progress-wrap" style="display:none" class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+
+        <div style="margin-top:1.2rem; display:flex; gap:0.75rem;">
+          <button class="btn btn-primary" id="upload-btn" onclick="uploadWords()" disabled>
+            <span id="upload-btn-label">Upload Words</span>
+          </button>
+          <button class="btn btn-ghost" onclick="clearUpload()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="panel-title">Expected JSON Format</div>
+        <div class="panel-desc">Your JSON should be an array of word objects. All fields are supported:</div>
+        <div class="code-block"><span class="bracket">[</span>
+  <span class="bracket">{</span>
+    <span class="key">"word"</span><span class="bracket">:</span> <span class="str">"ephemeral"</span><span class="bracket">,</span>
+    <span class="key">"meaning"</span><span class="bracket">:</span> <span class="str">"lasting for a very short time"</span><span class="bracket">,</span>
+    <span class="key">"example"</span><span class="bracket">:</span> <span class="str">"The ephemeral beauty of cherry blossoms."</span><span class="bracket">,</span>
+    <span class="key">"part_of_speech"</span><span class="bracket">:</span> <span class="str">"adjective"</span>  <span style="color:#605040">// optional</span>
+  <span class="bracket">},</span>
+  <span class="bracket">{</span>
+    <span class="key">"word"</span><span class="bracket">:</span> <span class="str">"solitude"</span><span class="bracket">,</span>
+    <span class="key">"meaning"</span><span class="bracket">:</span> <span class="str">"the state of being alone"</span><span class="bracket">,</span>
+    <span class="key">"example"</span><span class="bracket">:</span> <span class="str">"She found peace in solitude."</span>
+  <span class="bracket">}</span>
+<span class="bracket">]</span></div>
+        <p style="font-size:0.75rem; color:var(--muted); margin-top:0.8rem;">Only <code style="font-family:'DM Mono',monospace;color:var(--amber)">word</code> and <code style="font-family:'DM Mono',monospace;color:var(--amber)">meaning</code> are required. <code style="font-family:'DM Mono',monospace;color:var(--amber)">example</code> and <code style="font-family:'DM Mono',monospace;color:var(--amber)">part_of_speech</code> are optional.</p>
+      </div>
+
+      <div class="panel" style="margin-top:1rem;">
+        <div class="panel-title">Preview</div>
+        <div id="preview-table-wrap">
+          <p style="font-size:0.83rem;color:var(--muted)">Load a file to preview entries here.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div id="page-settings" class="page">
+  <div class="page-header">
+    <h1 class="page-title">Settings &amp; <em>Setup</em></h1>
+    <p class="page-subtitle">Connect your Supabase database to get started.</p>
+  </div>
+
+  <div class="panel" style="max-width:640px;">
+    <div class="panel-title">Supabase Connection</div>
+    <div class="panel-desc">Enter your project's URL and public anon key. These are stored locally in your browser.</div>
+    <div class="settings-grid">
+      <div class="field field-full">
+        <label>Project URL</label>
+        <input type="text" id="sb-url" placeholder="https://xxxxxxxxxxxx.supabase.co" oninput="saveSettings()">
+      </div>
+      <div class="field field-full">
+        <label>Anon / Public Key</label>
+        <input type="text" id="sb-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." oninput="saveSettings()">
+      </div>
+    </div>
+    <div style="margin-top:1.2rem; display:flex; gap:0.75rem; align-items:center;">
+      <button class="btn btn-primary" onclick="testConnection()">Test Connection</button>
+      <span id="conn-status" style="font-size:0.82rem; color:var(--muted);"></span>
+    </div>
+  </div>
+
+  <div class="setup-panel">
+    <h3>📋 Supabase Setup Guide</h3>
+    <div class="setup-step">
+      <div class="step-num">1</div>
+      <div class="step-text">Go to <code>supabase.com</code> → create a new project (free tier works great).</div>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">2</div>
+      <div class="step-text">In your project → <code>Settings → API</code> → copy your <code>Project URL</code> and <code>anon public</code> key into the fields above.</div>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">3</div>
+      <div class="step-text">Open the <code>SQL Editor</code> in Supabase and run this query to create the vocabulary table (click to copy):</div>
+    </div>
+    <div class="sql-block" id="sql-block" onclick="copySql()" title="Click to copy">
+CREATE TABLE vocabulary (
+  id           BIGSERIAL PRIMARY KEY,
+  word         TEXT NOT NULL UNIQUE,
+  meaning      TEXT NOT NULL,
+  example      TEXT,
+  part_of_speech TEXT,
+  is_known     BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at   TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Option A: Disable RLS (Row Level Security) - Simplest for testing/private apps
+ALTER TABLE vocabulary DISABLE ROW LEVEL SECURITY;
+
+-- Option B: Keep RLS enabled but allow everyone to read, insert, and update
+-- CREATE POLICY "Enable read access for all" ON vocabulary FOR SELECT USING (true);
+-- CREATE POLICY "Enable insert access for all" ON vocabulary FOR INSERT WITH CHECK (true);
+-- CREATE POLICY "Enable update access for all" ON vocabulary FOR UPDATE USING (true);
+    </div>
+    <div class="setup-step" style="margin-top:1.5rem;">
+      <div class="step-num">3b</div>
+      <div class="step-text">Already created the table? Upgrade it to support <strong style="color:var(--amber-light)">Spaced Repetition (SRS)</strong> by running this query (click to copy):</div>
+    </div>
+    <div class="sql-block" id="sql-upgrade-block" onclick="copyUpgradeSql()" title="Click to copy" style="color: #ffb454; border-color: rgba(200,134,10,0.3);">
+ALTER TABLE vocabulary ADD COLUMN IF NOT EXISTS srs_stage INT NOT NULL DEFAULT 0;
+ALTER TABLE vocabulary ADD COLUMN IF NOT EXISTS next_review_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE vocabulary ADD COLUMN IF NOT EXISTS last_reviewed_at TIMESTAMPTZ DEFAULT NOW();
+    </div>
+    <div class="setup-step" style="margin-top:1rem;">
+      <div class="step-num">4</div>
+      <div class="step-text">Once the table is created, go to <code>Settings → API → CORS</code> and make sure your domain (or <code>*</code> for local testing) is allowed.</div>
+    </div>
+    <div class="setup-step">
+      <div class="step-num">5</div>
+      <div class="step-text">Hit <strong style="color:var(--amber-light)">Test Connection</strong> above — if it shows ✓ Connected, you're all set! Upload words on the Upload page.</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"><div class="toast-dot"></div><span id="toast-msg"></span></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────
+let allWords = [];
+let currentFilter = 'all';
+let pendingWords = [];
+let srsMode = false;
+let currentSort = 'priority';
+
+// ─── SUPABASE HELPERS ────────────────────────────────────────────────────
+function getConfig() {
+  let url = localStorage.getItem('sb_url') || '';
+  let key = localStorage.getItem('sb_key') || '';
+  // Remove any accidental whitespace/spaces
+  url = url.replace(/\s+/g, '');
+  key = key.replace(/\s+/g, '');
+  return { url, key };
+}
+function saveSettings() {
+  localStorage.setItem('sb_url', document.getElementById('sb-url').value.trim());
+  localStorage.setItem('sb_key', document.getElementById('sb-key').value.trim());
+}
+function loadSettings() {
+  const c = getConfig();
+  if (c.url) document.getElementById('sb-url').value = c.url;
+  if (c.key) document.getElementById('sb-key').value = c.key;
+}
+
+async function sbFetch(path, options = {}) {
+  const { url, key } = getConfig();
+  if (!url || !key) throw new Error('Supabase not configured. Go to Settings first.');
+  const res = await fetch(url + '/rest/v1' + path, {
+    ...options,
+    headers: {
+      'apikey': key,
+      'Authorization': 'Bearer ' + key,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation',
+      ...(options.headers || {})
+    }
+  });
+  if (!res.ok) {
+    let err = {};
+    try {
+      const errText = await res.text();
+      err = JSON.parse(errText);
+    } catch(e) {}
+    throw new Error(err.message || err.details || `HTTP ${res.status}`);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+// ─── NAV ─────────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name.slice(0,3))) b.classList.add('active');
+  });
+  if (name === 'vocab') loadWords();
+}
+
+// ─── LOAD VOCABULARY ─────────────────────────────────────────────────────
+async function loadWords() {
+  try {
+    const data = await sbFetch('/vocabulary?order=created_at.desc&select=*');
+    allWords = data || [];
+    
+    // Auto-detect SRS mode: check if any loaded word has srs_stage defined
+    if (allWords.length > 0) {
+      srsMode = ('srs_stage' in allWords[0]);
+    } else {
+      // If table is empty, try a test select to see if column exists
+      try {
+        await sbFetch('/vocabulary?select=srs_stage&limit=1');
+        srsMode = true;
+      } catch(testErr) {
+        srsMode = false;
+      }
+    }
+    
+    // Update UI based on SRS mode
+    updateSrsUi();
+    updateStats();
+    renderWords();
+  } catch(e) {
+    if (e.message.includes('not configured')) {
+      document.getElementById('word-grid').innerHTML = `<div class="empty"><div class="empty-icon">⚙</div><div class="empty-text">Supabase not connected</div><div class="empty-sub">Go to <strong>Settings</strong> to enter your credentials</div></div>`;
+    } else {
+      toast('Error loading: ' + e.message, 'error');
+    }
+  }
+}
+
+function updateSrsUi() {
+  const banner = document.getElementById('srs-upgrade-banner');
+  const dueFilterBtn = document.getElementById('filter-btn-due');
+  const knownFilterBtn = document.getElementById('filter-btn-known');
+  const sortSelect = document.getElementById('sort-select');
+  const sortPriorityOpt = document.getElementById('sort-opt-priority');
+  
+  if (srsMode) {
+    if (banner) banner.style.display = 'none';
+    if (dueFilterBtn) dueFilterBtn.style.display = 'inline-block';
+    if (knownFilterBtn) knownFilterBtn.innerHTML = 'Mastered 🏆';
+    if (sortPriorityOpt) sortPriorityOpt.disabled = false;
+  } else {
+    if (banner) banner.style.display = 'flex';
+    if (dueFilterBtn) dueFilterBtn.style.display = 'none';
+    if (knownFilterBtn) knownFilterBtn.innerHTML = 'Known ✓';
+    if (sortPriorityOpt) sortPriorityOpt.disabled = true;
+    if (currentSort === 'priority') {
+      currentSort = 'newest';
+      if (sortSelect) sortSelect.value = 'newest';
+    }
+  }
+}
+
+function updateStats() {
+  if (srsMode) {
+    const total = allWords.length;
+    const mastered = allWords.filter(w => (w.srs_stage || 0) >= 5).length;
+    const learning = total - mastered;
+    
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-known').textContent = mastered;
+    document.getElementById('stat-known').previousElementSibling.textContent = 'Mastered 🏆';
+    document.getElementById('stat-learning').textContent = learning;
+    document.getElementById('stat-learning').previousElementSibling.textContent = 'Learning 🌱';
+  } else {
+    const total = allWords.length;
+    const known = allWords.filter(w => w.is_known).length;
+    const learning = total - known;
+    
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-known').textContent = known;
+    document.getElementById('stat-known').previousElementSibling.textContent = 'Known';
+    document.getElementById('stat-learning').textContent = learning;
+    document.getElementById('stat-learning').previousElementSibling.textContent = 'Learning';
+  }
+}
+
+function getPriorityScore(w) {
+  if (!srsMode) return 0;
+  
+  const stage = w.srs_stage || 0;
+  if (stage >= 5) return -100; // Mastered words get lowest priority
+  
+  const nextReview = w.next_review_at ? new Date(w.next_review_at) : new Date();
+  const now = new Date();
+  
+  if (nextReview <= now) {
+    // Overdue! Return positive score proportional to how long it has been overdue
+    const msOverdue = now - nextReview;
+    return 1000 + msOverdue;
+  } else {
+    // In learning but not due yet
+    const msToReview = nextReview - now;
+    return 100 - (msToReview / (1000 * 60 * 60 * 24));
+  }
+}
+
+function renderWords() {
+  let sorted = [...allWords];
+  
+  // Always push 'known' or 'mastered' cards to the bottom, regardless of sort mode
+  sorted.sort((a, b) => {
+    const aKnown = srsMode ? (a.srs_stage || 0) >= 5 : a.is_known;
+    const bKnown = srsMode ? (b.srs_stage || 0) >= 5 : b.is_known;
+    
+    if (aKnown && !bKnown) return 1;
+    if (!aKnown && bKnown) return -1;
+    
+    if (currentSort === 'priority' && srsMode) {
+      return getPriorityScore(b) - getPriorityScore(a);
+    } else if (currentSort === 'newest') {
+      return new Date(b.created_at) - new Date(a.created_at);
+    } else if (currentSort === 'alpha') {
+      return a.word.localeCompare(b.word);
+    }
+    return 0;
+  });
+
+  const q = document.getElementById('search-input').value.toLowerCase();
+  let filtered = sorted.filter(w => {
+    const matchSearch = !q || w.word.toLowerCase().includes(q) || (w.meaning||'').toLowerCase().includes(q);
+    
+    let matchFilter = true;
+    if (srsMode) {
+      const isDue = (w.srs_stage || 0) < 5 && (!w.next_review_at || new Date(w.next_review_at) <= new Date());
+      if (currentFilter === 'due') matchFilter = isDue;
+      else if (currentFilter === 'learning') matchFilter = (w.srs_stage || 0) < 5;
+      else if (currentFilter === 'known') matchFilter = (w.srs_stage || 0) >= 5;
+    } else {
+      if (currentFilter === 'learning') matchFilter = !w.is_known;
+      else if (currentFilter === 'known') matchFilter = w.is_known;
+    }
+    
+    return matchSearch && matchFilter;
+  });
+
+  const grid = document.getElementById('word-grid');
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">No words found</div><div class="empty-sub">Try a different search or filter</div></div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(w => {
+    if (srsMode) {
+      const stage = w.srs_stage || 0;
+      const isDue = stage < 5 && (!w.next_review_at || new Date(w.next_review_at) <= new Date());
+      
+      const stages = [
+        { name: 'New 🌱', class: 'srs-stage-0' },
+        { name: 'Bronze 🥉', class: 'srs-stage-1' },
+        { name: 'Silver 🥈', class: 'srs-stage-2' },
+        { name: 'Gold 🥇', class: 'srs-stage-3' },
+        { name: 'Platinum 💎', class: 'srs-stage-4' },
+        { name: 'Mastered 🏆', class: 'srs-stage-5' }
+      ];
+      const stageInfo = stages[Math.min(5, Math.max(0, stage))];
+      
+      let dotsHtml = '';
+      for (let d = 1; d <= 5; d++) {
+        dotsHtml += `<div class="srs-dot ${d <= stage ? 'active' : ''} ${stage >= 5 ? 'mastered' : ''}"></div>`;
+      }
+      
+      const bgColors = [
+        'var(--bg-stage-0)',
+        'var(--bg-stage-1)',
+        'var(--bg-stage-2)',
+        'var(--bg-stage-3)',
+        'var(--bg-stage-4)',
+        'var(--bg-stage-5)'
+      ];
+      const bgColor = bgColors[Math.min(5, Math.max(0, stage))];
+      
+      return `
+        <div class="word-card ${stage >= 5 ? 'mastered' : ''} ${isDue ? 'due' : ''}" id="card-${w.id}" style="view-transition-name: card-${w.id}" onclick="toggleCardFlip(this)">
+          <div class="card-inner">
+            <!-- FRONT -->
+            <div class="card-front" style="border: none; box-shadow: var(--shadow); background: ${bgColor};">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
+                <span class="srs-badge ${stageInfo.class}">${stageInfo.name}</span>
+                ${isDue ? '<span class="review-due-indicator">Due</span>' : ''}
+              </div>
+              
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+                <span class="word-title" style="font-size:1.8rem; letter-spacing:0.02em;">${escHtml(w.word)}</span>
+                ${w.part_of_speech ? `<span class="word-pos" style="margin:0.4rem 0 0 0;">${escHtml(w.part_of_speech)}</span>` : ''}
+              </div>
+              
+              <div style="margin-top:auto; width:100%; display:flex; flex-direction:column; align-items:center;">
+                <div class="srs-dots" style="margin-bottom: 0.8rem;" title="Leitner Stage ${stage}/5">${dotsHtml}</div>
+                
+                ${stage < 5 ? `
+                  <div class="card-actions-circle" style="width:100%; margin-top:0;">
+                    <button class="circle-btn circle-btn-got-it" style="width:44px; height:44px; font-size:1.2rem; border-width:2px;" onclick="event.stopPropagation(); submitSrsReview(${w.id}, true)" title="Got it! (Level Up)">✓</button>
+                  </div>
+                ` : `
+                  <div style="font-size:1.4rem; color:var(--sage); height:44px; display:flex; align-items:center; justify-content:center;">🏆</div>
+                `}
+              </div>
+            </div>
+
+            <!-- BACK -->
+            <div class="card-back">
+              <div style="display:flex; justify-content:space-between; align-items:center; width:100%; border-bottom:1px dashed var(--border); padding-bottom:0.4rem;">
+                <div>
+                  <span class="word-title" style="font-size:1.1rem;">${escHtml(w.word)}</span>
+                  ${w.part_of_speech ? `<span class="word-pos" style="font-size:0.6rem;">${escHtml(w.part_of_speech)}</span>` : ''}
+                </div>
+                <span class="srs-badge ${stageInfo.class}" style="font-size:0.58rem; padding:0.15rem 0.5rem;">${stageInfo.name}</span>
+              </div>
+
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:0.4rem; margin-top:0.4rem; overflow:hidden; width:100%;">
+                <div class="word-meaning">${escHtml(w.meaning)}</div>
+                ${w.example ? `<div class="word-example">"${escHtml(w.example)}"</div>` : ''}
+              </div>
+
+              <div class="card-actions-circle" style="width:100%;">
+                ${stage < 5 ? `
+                  <button class="circle-btn circle-btn-forgot" onclick="event.stopPropagation(); submitSrsReview(${w.id}, false)" title="Forgot (Reset to Stage 0)">✗</button>
+                  <button class="circle-btn circle-btn-got-it" onclick="event.stopPropagation(); submitSrsReview(${w.id}, true)" title="Got it! (Level Up)">✓</button>
+                ` : `
+                  <button class="circle-btn circle-btn-study-again" onclick="event.stopPropagation(); submitSrsReview(${w.id}, false)" title="Reset to active study deck">🔄 Study Again</button>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      const bgColor = w.is_known ? 'var(--bg-stage-5)' : 'var(--bg-stage-0)';
+      return `
+        <div class="word-card ${w.is_known ? 'known' : ''}" id="card-${w.id}" style="view-transition-name: card-${w.id}" onclick="toggleCardFlip(this)">
+          <div class="card-inner">
+            <!-- FRONT -->
+            <div class="card-front" style="border: none; box-shadow: var(--shadow); background: ${bgColor};">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
+                <span class="word-badge" style="background: ${w.is_known ? 'var(--sage-light)' : 'var(--amber-pale)'}; color: ${w.is_known ? 'var(--sage)' : 'var(--amber)'};">
+                  ${w.is_known ? '✓ Known' : 'Learning'}
+                </span>
+                <span class="word-date">${formatDate(w.created_at)}</span>
+              </div>
+              
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+                <span class="word-title" style="font-size:1.8rem; letter-spacing:0.02em;">${escHtml(w.word)}</span>
+                ${w.part_of_speech ? `<span class="word-pos" style="margin:0.4rem 0 0 0;">${escHtml(w.part_of_speech)}</span>` : ''}
+              </div>
+
+              <div style="margin-top:auto; width:100%; display:flex; justify-content:center;">
+                <div class="card-actions-circle" style="width:100%; margin-top:0;">
+                  <button class="circle-btn circle-btn-classic ${w.is_known ? 'active' : ''}" style="width:44px; height:44px; font-size:1.2rem; border-width:2px;" onclick="event.stopPropagation(); toggleKnown(${w.id}, ${w.is_known})" title="${w.is_known ? 'Mark as learning' : 'Mark as known'}">
+                    ✓
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- BACK -->
+            <div class="card-back">
+              <div style="display:flex; justify-content:space-between; align-items:center; width:100%; border-bottom:1px dashed var(--border); padding-bottom:0.4rem;">
+                <div>
+                  <span class="word-title" style="font-size:1.1rem;">${escHtml(w.word)}</span>
+                  ${w.part_of_speech ? `<span class="word-pos" style="font-size:0.6rem;">${escHtml(w.part_of_speech)}</span>` : ''}
+                </div>
+                <span class="word-badge" style="font-size:0.58rem; padding:0.15rem 0.5rem; background: ${w.is_known ? 'var(--sage-light)' : 'var(--amber-pale)'}; color: ${w.is_known ? 'var(--sage)' : 'var(--amber)'};">
+                  ${w.is_known ? '✓ Known' : 'Learning'}
+                </span>
+              </div>
+
+              <div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:0.4rem; margin-top:0.4rem; overflow:hidden; width:100%;">
+                <div class="word-meaning">${escHtml(w.meaning)}</div>
+                ${w.example ? `<div class="word-example">"${escHtml(w.example)}"</div>` : ''}
+              </div>
+
+              <div class="card-actions-circle" style="width:100%;">
+                <button class="circle-btn circle-btn-classic ${w.is_known ? 'active' : ''}" onclick="event.stopPropagation(); toggleKnown(${w.id}, ${w.is_known})" title="${w.is_known ? 'Mark as learning' : 'Mark as known'}">
+                  ✓
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  }).join('');
+}
+
+function toggleCardFlip(cardElement) {
+  cardElement.classList.toggle('flipped');
+}
+
+function filterWords() { renderWords(); }
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderWords();
+}
+
+function changeSort(val) {
+  currentSort = val;
+  renderWords();
+}
+
+async function toggleKnown(id, currentState) {
+  const newState = !currentState;
+  try {
+    await sbFetch(`/vocabulary?id=eq.${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_known: newState })
+    });
+    const w = allWords.find(x => x.id === id);
+    if (w) w.is_known = newState;
+    
+    const cardEl = document.getElementById(`card-${id}`);
+    if (cardEl && newState) {
+      // 1. Pop out
+      cardEl.style.zIndex = '9999';
+      cardEl.style.transition = 'transform 0.3s cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 0.3s';
+      cardEl.style.transform = 'scale(1.15) translateY(-10px)';
+      cardEl.querySelector('.card-front').style.boxShadow = '0 25px 50px rgba(0,0,0,0.2)';
+      cardEl.querySelector('.card-front').style.background = 'var(--bg-stage-5)';
+      
+      await new Promise(r => setTimeout(r, 250));
+      
+      // 2. Fly down
+      cardEl.style.transition = 'transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.2), opacity 0.35s ease-in';
+      cardEl.style.transform = 'scale(0.8) translateY(60vh) rotate(15deg)';
+      cardEl.style.opacity = '0';
+      
+      await new Promise(r => setTimeout(r, 400));
+    }
+    
+    if (document.startViewTransition) {
+      document.startViewTransition(() => {
+        updateStats();
+        renderWords();
+      });
+    } else {
+      updateStats();
+      renderWords();
+    }
+    
+    toast(newState ? 'Marked as known ✓' : 'Back to learning', 'success');
+  } catch(e) {
+    toast('Could not update: ' + e.message, 'error');
+  }
+}
+
+function formatReviewTime(iso) {
+  if (!iso) return 'Due now';
+  const next = new Date(iso);
+  const now = new Date();
+  const diffMs = next - now;
+  
+  if (diffMs <= 0) {
+    const overdueMs = now - next;
+    const hours = Math.floor(overdueMs / (1000 * 60 * 60));
+    if (hours < 1) return 'Review Due Now 🔴';
+    if (hours < 24) return `Review Overdue (${hours}h ago) 🔴`;
+    const days = Math.floor(hours / 24);
+    return `Review Overdue (${days}d ago) 🔴`;
+  } else {
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    if (hours < 1) {
+      const mins = Math.floor(diffMs / (1000 * 60));
+      return `Review in ${mins}m`;
+    }
+    if (hours < 24) return `Review in ${hours}h`;
+    const days = Math.floor(hours / 24);
+    return `Review in ${days}d`;
+  }
+}
+
+async function submitSrsReview(id, success) {
+  const w = allWords.find(x => x.id === id);
+  if (!w) return;
+  
+  const currentStage = w.srs_stage || 0;
+  let newStage = currentStage;
+  let nextReview = new Date();
+  
+  if (success) {
+    newStage = Math.min(5, currentStage + 1);
+    const intervals = [
+      4 * 60 * 60 * 1000,      // Stage 1: 4 hours
+      24 * 60 * 60 * 1000,     // Stage 2: 24 hours (1 day)
+      3 * 24 * 60 * 60 * 1000,  // Stage 3: 3 days
+      7 * 24 * 60 * 60 * 1000,  // Stage 4: 7 days (1 week)
+      30 * 24 * 60 * 60 * 1000 // Stage 5: 30 days (1 month)
+    ];
+    const nowMs = new Date().getTime();
+    const intervalMs = intervals[Math.min(4, newStage - 1)];
+    nextReview = new Date(nowMs + intervalMs);
+  } else {
+    newStage = 0;
+    nextReview = new Date();
+  }
+  
+  try {
+    const payload = {
+      srs_stage: newStage,
+      next_review_at: nextReview.toISOString(),
+      last_reviewed_at: new Date().toISOString()
+    };
+    
+    await sbFetch(`/vocabulary?id=eq.${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+    
+    w.srs_stage = newStage;
+    w.next_review_at = payload.next_review_at;
+    w.last_reviewed_at = payload.last_reviewed_at;
+    
+    const cardEl = document.getElementById(`card-${id}`);
+    if (cardEl && success) {
+      // 1. Pop out
+      cardEl.style.zIndex = '9999';
+      cardEl.style.transition = 'transform 0.3s cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 0.3s';
+      cardEl.style.transform = 'scale(1.15) translateY(-10px)';
+      cardEl.querySelector('.card-front').style.boxShadow = '0 25px 50px rgba(0,0,0,0.2)';
+      
+      const bgColors = ['var(--bg-stage-0)', 'var(--bg-stage-1)', 'var(--bg-stage-2)', 'var(--bg-stage-3)', 'var(--bg-stage-4)', 'var(--bg-stage-5)'];
+      cardEl.querySelector('.card-front').style.background = bgColors[newStage];
+      
+      await new Promise(r => setTimeout(r, 250));
+      
+      // 2. Fly down
+      cardEl.style.transition = 'transform 0.45s cubic-bezier(0.5, 0, 0.8, 0.2), opacity 0.35s ease-in';
+      cardEl.style.transform = 'scale(0.8) translateY(60vh) rotate(15deg)';
+      cardEl.style.opacity = '0';
+      
+      await new Promise(r => setTimeout(r, 400));
+    }
+    
+    if (document.startViewTransition) {
+      document.startViewTransition(() => {
+        updateStats();
+        renderWords();
+      });
+    } else {
+      updateStats();
+      renderWords();
+    }
+    
+    if (!success) {
+      toast(`Word reset to study deck 🌱`, 'info');
+    } else {
+      const stageNames = ['New', 'Bronze 🥉', 'Silver 🥈', 'Gold 🥇', 'Platinum 💎', 'Mastered 🏆'];
+      toast(`Leitner box upgraded to ${stageNames[newStage]}!`, 'success');
+    }
+  } catch(e) {
+    toast('Could not submit review: ' + e.message, 'error');
+  }
+}
+
+// ─── UPLOAD ───────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+  if (!file) return;
+  if (!file.name.endsWith('.json')) { toast('Please upload a .json file', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      let raw = e.target.result;
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch(e1) {
+        // If failed, try to sanitize comments/smart quotes/whitespaces first
+        raw = sanitizeJsonStrings(raw);
+        data = JSON.parse(raw);
+      }
+      if (!Array.isArray(data)) throw new Error('JSON must be an array');
+      pendingWords = data.filter(d => d && typeof d === 'object' && d.word && d.meaning);
+      if (!pendingWords.length) throw new Error('No valid entries found (need "word" and "meaning" fields)');
+
+      document.getElementById('json-preview').style.display = 'block';
+      document.getElementById('json-preview').textContent = JSON.stringify(data.slice(0, 3), null, 2) + (data.length > 3 ? '\n  ... ' + (data.length - 3) + ' more entries' : '');
+      document.getElementById('upload-status').textContent = `✓ Found ${pendingWords.length} valid word(s)`;
+      document.getElementById('upload-btn').disabled = false;
+
+      // Preview table
+      const wrap = document.getElementById('preview-table-wrap');
+      const preview = pendingWords.slice(0, 5);
+      wrap.innerHTML = `<table class="preview-table">
+        <thead><tr><th>Word</th><th>Meaning</th><th>Example</th></tr></thead>
+        <tbody>${preview.map(w => `<tr>
+          <td>${escHtml(w.word)}</td>
+          <td>${escHtml(w.meaning).slice(0,60)}${w.meaning.length>60?'…':''}</td>
+          <td style="color:var(--muted);font-style:italic">${w.example ? escHtml(w.example).slice(0,50)+'…' : '—'}</td>
+        </tr>`).join('')}</tbody>
+      </table>${pendingWords.length > 5 ? `<p style="font-size:0.75rem;color:var(--muted);margin-top:0.5rem">and ${pendingWords.length-5} more…</p>` : ''}`;
+    } catch(err) {
+      toast('Invalid JSON: ' + err.message, 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function uploadWords() {
+  if (!pendingWords.length) return;
+  const btn = document.getElementById('upload-btn');
+  const label = document.getElementById('upload-btn-label');
+  btn.disabled = true;
+  label.innerHTML = '<span class="loading-spinner"></span> Uploading…';
+
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  progressWrap.style.display = 'block';
+
+  let uploaded = 0;
+  const batchSize = 20;
+  const rows = pendingWords.map(w => ({
+    word: w.word.trim(),
+    meaning: w.meaning.trim(),
+    example: w.example ? w.example.trim() : null,
+    part_of_speech: w.part_of_speech ? w.part_of_speech.trim() : null,
+    is_known: false
+  }));
+
+  try {
+    for (let i = 0; i < rows.length; i += batchSize) {
+      const batch = rows.slice(i, i + batchSize);
+      await sbFetch('/vocabulary?on_conflict=word', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=minimal,resolution=ignore-duplicates' },
+        body: JSON.stringify(batch)
+      });
+      uploaded += batch.length;
+      progressFill.style.width = Math.round((i + batch.length) / rows.length * 100) + '%';
+    }
+    toast(`✓ Uploaded ${rows.length} words!`, 'success');
+    document.getElementById('upload-status').textContent = `✓ Done! ${rows.length} words processed. Duplicates were automatically skipped.`;
+    
+    // Clear pending words so they can't be uploaded again
+    pendingWords = [];
+    btn.disabled = true;
+    document.getElementById('file-input').value = '';
+    const paste = document.getElementById('json-paste-input');
+    if (paste) paste.value = '';
+    document.getElementById('json-preview').style.display = 'none';
+    document.getElementById('preview-table-wrap').innerHTML = '<p style="font-size:0.83rem;color:var(--muted)">Upload complete. Load a new file to preview entries here.</p>';
+    
+    label.textContent = 'Upload Words';
+  } catch(e) {
+    toast('Upload failed: ' + e.message, 'error');
+    label.textContent = 'Upload Words';
+    btn.disabled = false;
+  }
+}
+
+function clearUpload() {
+  pendingWords = [];
+  document.getElementById('json-preview').style.display = 'none';
+  document.getElementById('json-preview').textContent = '';
+  document.getElementById('upload-status').textContent = '';
+  document.getElementById('progress-wrap').style.display = 'none';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('upload-btn').disabled = true;
+  document.getElementById('preview-table-wrap').innerHTML = '<p style="font-size:0.83rem;color:var(--muted)">Load a file to preview entries here.</p>';
+  document.getElementById('file-input').value = '';
+  const paste = document.getElementById('json-paste-input'); if(paste) paste.value = '';
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────
+async function testConnection() {
+  const status = document.getElementById('conn-status');
+  status.textContent = 'Testing…';
+  try {
+    const data = await sbFetch('/vocabulary?limit=1&select=id');
+    status.textContent = '✓ Connected! Table found.';
+    status.style.color = 'var(--sage)';
+    toast('Connected to Supabase ✓', 'success');
+  } catch(e) {
+    status.textContent = '✗ ' + e.message;
+    status.style.color = 'var(--rust)';
+    toast('Connection failed: ' + e.message, 'error');
+  }
+}
+
+function copySql() {
+  const sql = document.getElementById('sql-block').textContent;
+  navigator.clipboard.writeText(sql).then(() => toast('SQL copied to clipboard!', 'success'));
+}
+
+function copyUpgradeSql() {
+  const sql = document.getElementById('sql-upgrade-block').textContent;
+  navigator.clipboard.writeText(sql).then(() => toast('Upgrade SQL copied to clipboard!', 'success'));
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formatDate(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+let toastTimer;
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.className = type;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ─── PASTE & TAB ─────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  document.querySelectorAll('.input-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-file').style.display = tab === 'file' ? 'block' : 'none';
+  document.getElementById('tab-paste').style.display = tab === 'paste' ? 'block' : 'none';
+  clearUpload();
+}
+
+function sanitizeJsonStrings(raw) {
+  // Step 1: Strip single-line and multi-line comments safely
+  raw = raw.replace(/(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, (match, g1) => {
+    return g1 ? '' : match;
+  });
+
+  // Step 2: Replace curly/smart quotes with straight quotes
+  raw = raw
+    .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"') // curly double quotes
+    .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035]/g, "'"); // curly single quotes
+
+  // Step 2: Fix unescaped control characters inside string values
+  let result = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (escaped) { result += ch; escaped = false; continue; }
+    if (ch === '\\') { escaped = true; result += ch; continue; }
+    if (ch === '"') { inString = !inString; result += ch; continue; }
+    if (inString) {
+      if (ch === '\n') { result += '\\n'; continue; }
+      if (ch === '\r') { result += '\\r'; continue; }
+      if (ch === '\t') { result += '\\t'; continue; }
+      if (ch.charCodeAt(0) < 32) continue; // strip other control chars
+    }
+    result += ch;
+  }
+  return result;
+}
+
+function sanitizeJson(raw) {
+  // Fix unescaped control characters inside string values
+  // Replace literal newlines/tabs inside strings with escaped versions
+  return raw
+    .replace(/[\u0000-\u001F\u007F]/g, ch => {
+      const map = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+      return map[ch] || '';
+    });
+}
+
+function parsePaste() {
+  const raw = document.getElementById('json-paste-input').value.trim();
+  if (!raw) { toast('Nothing to parse — paste your JSON first', 'error'); return; }
+  let sanitized = raw;
+  try {
+    let data;
+    // First try parsing as-is
+    try {
+      data = JSON.parse(raw);
+    } catch(e1) {
+      // If failed, sanitize control characters inside string values
+      sanitized = sanitizeJsonStrings(raw);
+      data = JSON.parse(sanitized);
+    }
+    if (!Array.isArray(data)) throw new Error('JSON must be an array [ ... ]');
+    pendingWords = data.filter(d => d && typeof d === 'object' && d.word && d.meaning);
+    if (!pendingWords.length) throw new Error('No valid entries found (need "word" and "meaning" fields)');
+
+    document.getElementById('json-preview').style.display = 'block';
+    document.getElementById('json-preview').textContent =
+      JSON.stringify(data.slice(0, 3), null, 2) +
+      (data.length > 3 ? '\n  ... ' + (data.length - 3) + ' more entries' : '');
+    document.getElementById('upload-status').textContent = `✓ Parsed ${pendingWords.length} valid word(s)`;
+    document.getElementById('upload-btn').disabled = false;
+
+    // Preview table
+    const wrap = document.getElementById('preview-table-wrap');
+    const preview = pendingWords.slice(0, 5);
+    wrap.innerHTML = `<table class="preview-table">
+      <thead><tr><th>Word</th><th>Meaning</th><th>Example</th></tr></thead>
+      <tbody>${preview.map(w => `<tr>
+        <td>${escHtml(w.word)}</td>
+        <td>${escHtml(w.meaning).slice(0,60)}${w.meaning.length>60?'…':''}</td>
+        <td style="color:var(--muted);font-style:italic">${w.example ? escHtml(w.example).slice(0,50)+'…' : '—'}</td>
+      </tr>`).join('')}</tbody>
+    </table>${pendingWords.length > 5 ? `<p style="font-size:0.75rem;color:var(--muted);margin-top:0.5rem">and ${pendingWords.length-5} more…</p>` : ''}`;
+
+    toast(`✓ ${pendingWords.length} words ready to upload`, 'success');
+  } catch(err) {
+    // Try to give a helpful hint
+    let hint = err.message;
+    const posMatch = hint.match(/position (\d+)/);
+    if (posMatch) {
+      const pos = parseInt(posMatch[1]);
+      const snippet = sanitized.slice(Math.max(0, pos-20), pos+20).replace(/\n/g,' ');
+      hint += `\nNear: …${snippet}…`;
+    }
+    toast('Invalid JSON: ' + err.message, 'error');
+    document.getElementById('upload-status').textContent = '✗ ' + hint;
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+// Pre-fill credentials if not already saved, and correct the bad URL if previously saved
+if (!localStorage.getItem('sb_url') || localStorage.getItem('sb_url') === 'https://ogqzwinnbizsgpbximp n.supabase.co') {
+  localStorage.setItem('sb_url', 'https://ogqzwinnbizsgpbximpn.supabase.co');
+}
+if (!localStorage.getItem('sb_key')) {
+  localStorage.setItem('sb_key', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9ncXp3aW5uYml6c2dwYnhpbXBuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkzNDIzNzcsImV4cCI6MjA5NDkxODM3N30.Y88D7SJDbCUg5ZFvetWVeNM0R9TDwaeZy4LViwTcTWk');
+}
+loadSettings();
+loadWords();
+</script>
+</body>
+</html>

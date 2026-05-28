@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Quiz - Glassmorphism & Neon</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase_config.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <script>
+        window.onerror = function (msg, url, line) {
+            console.error("Error: " + msg + "\nurl: " + url + "\nline: " + line);
+        };
+        window.onunhandledrejection = function (event) {
+            console.error("PROMISE ERROR:", event.reason);
+        };
+        MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+            startup: { typeset: false }
+        };
+    </script>
+    <style id="dynamicTheme">
+        /* Dynamic theme rules will be injected here */
+    
+        .space-bg {
+            background: radial-gradient(circle at 50% 0%, #1e1b4b, #0f172a 40%, #000000 100%);
+            background-attachment: fixed;
+        }
+    
+        .text-3d-correct {
+            color: #4ade80;
+            text-shadow:
+                0 1px 0 #22c55e,
+                0 2px 0 #16a34a,
+                0 3px 0 #15803d,
+                0 4px 0 #166534,
+                0 5px 0 #14532d,
+                0 6px 1px rgba(0,0,0,0.1),
+                0 0 5px rgba(0,0,0,0.1),
+                0 1px 3px rgba(0,0,0,0.3),
+                0 3px 5px rgba(0,0,0,0.2),
+                0 5px 10px rgba(0,0,0,0.25),
+                0 10px 10px rgba(0,0,0,0.2),
+                0 20px 20px rgba(0,0,0,0.15);
+        }
+
+        @keyframes popup-3d {
+            0% { transform: scale(0.3) translateY(100px) rotateX(-30deg); opacity: 0; }
+            50% { transform: scale(1.1) translateY(-20px) rotateX(15deg); opacity: 1; }
+            70% { transform: scale(0.95) translateY(5px) rotateX(10deg); opacity: 1; }
+            100% { transform: scale(1) translateY(0) rotateX(15deg); opacity: 1; }
+        }
+        
+        .animate-popup-3d {
+            animation: popup-3d 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            transform-style: preserve-3d;
+        }
+
+        @keyframes popup-3d-out {
+            0% { transform: scale(1) translateY(0) rotateX(15deg); opacity: 1; }
+            100% { transform: scale(0.5) translateY(150px) rotateX(-30deg); opacity: 0; }
+        }
+        
+        .animate-popup-3d-out {
+            animation: popup-3d-out 0.5s cubic-bezier(0.55, 0.085, 0.68, 0.53) forwards;
+            transform-style: preserve-3d;
+        }
+
+    </style>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            color: #ffffff;
+            background-color: #081215;
+            /* Background transition smooth */
+            transition: background 1.2s ease;
+        }
+
+        /* =========================================
+           GRADIEN MERAH SESUAI COMBO LEVEL
+           ========================================= */
+
+        /* Level 0: Default hijau-gelap */
+        body[data-combo-level="0"] {
+            background: #081215;
+        }
+
+        /* Level 1: Combo 2-3 — mulai ada sentuhan merah di bawah */
+        body[data-combo-level="1"] {
+            background: radial-gradient(ellipse at bottom center, rgba(120, 20, 10, 0.5) 0%, #081215 60%);
+        }
+
+        /* Level 2: Combo 4-5 — merah oranye makin kuat */
+        body[data-combo-level="2"] {
+            background: radial-gradient(ellipse at bottom center, rgba(200, 40, 10, 0.7) 0%, rgba(80, 15, 5, 0.6) 35%, #060808 70%);
+        }
+
+        /* Level 3: Combo 6+ — inferno, merah membara dari bawah */
+        body[data-combo-level="3"] {
+            background:
+                radial-gradient(ellipse at bottom, rgba(255, 80, 0, 0.55) 0%, rgba(180, 20, 0, 0.5) 30%, transparent 65%),
+                radial-gradient(ellipse at top, rgba(60, 0, 0, 0.4) 0%, transparent 60%),
+                #030303;
+        }
+
+        .bg-jungle {
+            position: fixed;
+            inset: 0;
+            background-image: url('https://github.com/protonsbtr-creator/pics/blob/main/Gemini_Generated_Image_9ai6679ai6679ai6.png?raw=true');
+            background-size: cover;
+            background-position: center;
+            z-index: -2;
+            transition: opacity 1s ease, filter 1s ease;
+            opacity: 1;
+        }
+
+        body[data-combo-level="1"] .bg-jungle {
+            opacity: 0.5;
+            filter: grayscale(30%) sepia(20%);
+        }
+
+        body[data-combo-level="2"] .bg-jungle {
+            opacity: 0.2;
+            filter: grayscale(60%) sepia(40%) hue-rotate(-20deg);
+        }
+
+        body[data-combo-level="3"] .bg-jungle {
+            opacity: 0.08;
+            filter: grayscale(100%) sepia(80%) hue-rotate(-30deg);
+        }
+
+        .bg-overlay {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(to bottom, rgba(8, 20, 25, 0.3), rgba(8, 20, 25, 0.8));
+            z-index: -1;
+            pointer-events: none;
+            transition: background 1.2s ease;
+        }
+
+        body[data-combo-level="2"] .bg-overlay {
+            background: linear-gradient(to bottom, rgba(15, 5, 5, 0.4), rgba(40, 5, 5, 0.85));
+        }
+
+        body[data-combo-level="3"] .bg-overlay {
+            background: linear-gradient(to bottom, rgba(20, 0, 0, 0.5), rgba(60, 5, 0, 0.9));
+        }
+
+        /* =========================================
+           GLASSMORPHISM CONTAINER
+           ========================================= */
+        .quiz-card {
+            background: rgba(18, 36, 42, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom: 2px solid rgba(0, 0, 0, 0.5);
+            border-radius: 2rem;
+            box-shadow: 0 25px 30px -5px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.05);
+            transition: border-color 0.5s ease, box-shadow 0.5s ease;
+        }
+
+        body[data-combo-level="2"] .quiz-card {
+            border-color: rgba(255, 80, 40, 0.25);
+        }
+
+        body[data-combo-level="3"] .quiz-card {
+            border-color: rgba(255, 100, 20, 0.5);
+            box-shadow: 0 0 60px rgba(255, 60, 0, 0.15), inset 0 0 20px rgba(255, 60, 0, 0.08);
+        }
+
+        /* =========================================
+           WIGGLE — ONE-SHOT ONLY (bukan looping!)
+           Trigger via JS: tambah class, hapus setelah animasi selesai
+           ========================================= */
+
+        /* Wiggle ringan — combo 2-3 */
+        @keyframes wiggle-1 {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            15% {
+                transform: translate(-3px, 1px) rotate(-1.5deg);
+            }
+
+            30% {
+                transform: translate(3px, -1px) rotate(1.5deg);
+            }
+
+            45% {
+                transform: translate(-2px, 2px) rotate(-1deg);
+            }
+
+            60% {
+                transform: translate(2px, -1px) rotate(1deg);
+            }
+
+            75% {
+                transform: translate(-1px, 1px) rotate(-0.5deg);
+            }
+
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+        }
+
+        /* Wiggle sedang — combo 4-5 */
+        @keyframes wiggle-2 {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            10% {
+                transform: translate(-5px, 2px) rotate(-2.5deg);
+            }
+
+            20% {
+                transform: translate(5px, -3px) rotate(2.5deg);
+            }
+
+            30% {
+                transform: translate(-4px, 3px) rotate(-2deg);
+            }
+
+            40% {
+                transform: translate(4px, -2px) rotate(2deg);
+            }
+
+            55% {
+                transform: translate(-3px, 2px) rotate(-1.5deg);
+            }
+
+            70% {
+                transform: translate(2px, -1px) rotate(1deg);
+            }
+
+            85% {
+                transform: translate(-1px, 1px) rotate(-0.5deg);
+            }
+
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+        }
+
+        /* Wiggle kencang — combo 6+ */
+        @keyframes wiggle-3 {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+
+            8% {
+                transform: translate(-7px, 3px) rotate(-3deg);
+            }
+
+            16% {
+                transform: translate(7px, -4px) rotate(3deg);
+            }
+
+            24% {
+                transform: translate(-6px, 4px) rotate(-2.5deg);
+            }
+
+            32% {
+                transform: translate(6px, -3px) rotate(2.5deg);
+            }
+
+            40% {
+                transform: translate(-5px, 3px) rotate(-2deg);
+            }
+
+            50% {
+                transform: translate(4px, -2px) rotate(2deg);
+            }
+
+            62% {
+                transform: translate(-3px, 2px) rotate(-1.5deg);
+            }
+
+            74% {
+                transform: translate(2px, -1px) rotate(1deg);
+            }
+
+            86% {
+                transform: translate(-1px, 1px) rotate(-0.5deg);
+            }
+
+            100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+        }
+
+        .quiz-card.do-wiggle-1 {
+            animation: wiggle-1 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        .quiz-card.do-wiggle-2 {
+            animation: wiggle-2 0.65s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        .quiz-card.do-wiggle-3 {
+            animation: wiggle-3 0.75s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        /* =========================================
+           TOMBOL & OPSI
+           ========================================= */
+        .chunky-btn {
+            border-width: 2px;
+            border-bottom-width: 6px;
+            border-radius: 1.25rem;
+            transition: all 0.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .chunky-btn:active:not(:disabled) {
+            border-bottom-width: 2px;
+            transform: translateY(4px);
+        }
+
+        .chunky-dark {
+            background-color: rgba(28, 46, 54, 0.6);
+            backdrop-filter: blur(4px);
+            border-color: rgba(42, 63, 71, 0.8);
+            border-bottom-color: rgba(19, 32, 38, 0.9);
+            color: #ffffff;
+        }
+
+        .chunky-dark:hover:not(:disabled) {
+            background-color: rgba(34, 55, 64, 0.8);
+            border-color: #58cc02;
+            border-bottom-color: #46a302;
+            color: #78e000;
+            box-shadow: 0 0 20px rgba(88, 204, 2, 0.5), inset 0 0 10px rgba(88, 204, 2, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .chunky-dark:hover:not(:disabled) .opt-label {
+            background-color: rgba(88, 204, 2, 0.2);
+            color: #78e000;
+            border-color: #78e000;
+        }
+
+        .chunky-green-outline {
+            background-color: rgba(100, 188, 0, 0.15) !important;
+            border-color: #78e000 !important;
+            border-bottom-color: #58a700 !important;
+            color: #78e000 !important;
+            box-shadow: 0 0 35px rgba(120, 224, 0, 0.8), inset 0 0 15px rgba(120, 224, 0, 0.4) !important;
+            transform: scale(1.02);
+        }
+
+        .chunky-red-outline {
+            background-color: rgba(234, 43, 43, 0.15) !important;
+            border-color: #ff4b4b !important;
+            border-bottom-color: #b91c1c !important;
+            color: #ff4b4b !important;
+            box-shadow: 0 0 35px rgba(234, 43, 43, 0.8), inset 0 0 15px rgba(234, 43, 43, 0.4) !important;
+        }
+
+        .opt-label {
+            transition: all 0.3s ease;
+        }
+
+        .chunky-green-outline .opt-label {
+            background-color: #78e000 !important;
+            color: #fff !important;
+            border-color: #78e000 !important;
+        }
+
+        .chunky-red-outline .opt-label {
+            background-color: #ff4b4b !important;
+            color: #fff !important;
+            border-color: #ff4b4b !important;
+        }
+
+        .chunky-blue {
+            background-color: rgba(28, 176, 246, 0.9) !important;
+            border-color: #1cb0f6 !important;
+            border-bottom-color: #1899d6 !important;
+            color: white !important;
+        }
+
+        .chunky-blue:hover:not(:disabled) {
+            background-color: #14a2e4 !important;
+            box-shadow: 0 0 20px rgba(28, 176, 246, 0.6);
+        }
+
+        .disabled-opt {
+            opacity: 0.4;
+            cursor: not-allowed;
+            background-color: rgba(22, 37, 43, 0.5) !important;
+            border-color: rgba(30, 48, 56, 0.5) !important;
+            border-bottom-color: rgba(15, 26, 30, 0.5) !important;
+            box-shadow: none !important;
+            transform: none !important;
+        }
+
+        /* =========================================
+           ANIMASI JAWABAN
+           ========================================= */
+        .shake-wrong {
+            animation: shake 0.4s cubic-bezier(.36, .07, .19, .97) both;
+        }
+
+        @keyframes shake {
+
+            10%,
+            90% {
+                transform: translate3d(-4px, 0, 0);
+            }
+
+            20%,
+            80% {
+                transform: translate3d(8px, 0, 0);
+            }
+
+            30%,
+            50%,
+            70% {
+                transform: translate3d(-12px, 0, 0);
+            }
+
+            40%,
+            60% {
+                transform: translate3d(12px, 0, 0);
+            }
+        }
+
+        .pop-correct {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+            z-index: 10;
+            position: relative;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.08);
+            }
+
+            100% {
+                transform: scale(1.02);
+            }
+        }
+
+        /* =========================================
+           COMBO DISPLAY
+           ========================================= */
+        @keyframes combo-bounce {
+            0% {
+                transform: scale(1);
+            }
+
+            40% {
+                transform: scale(1.3) rotate(5deg);
+            }
+
+            60% {
+                transform: scale(0.9) rotate(-2deg);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .combo-bounce {
+            animation: combo-bounce 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-block;
+        }
+
+        /* Warna combo sesuai level */
+        body[data-combo-level="0"] #comboText {
+            color: #1cb0f6;
+        }
+
+        body[data-combo-level="1"] #comboText {
+            color: #f59e0b;
+        }
+
+        body[data-combo-level="2"] #comboText {
+            color: #ff6b35;
+            text-shadow: 0 0 20px rgba(255, 107, 53, 0.8);
+        }
+
+        body[data-combo-level="3"] #comboText {
+            color: #ff2200;
+            text-shadow: 0 0 30px rgba(255, 34, 0, 0.9), 0 0 60px rgba(255, 100, 0, 0.4);
+        }
+
+        body[data-combo-level="2"] #questionTitle {
+            color: #ffb07a;
+        }
+
+        body[data-combo-level="3"] #questionTitle {
+            color: #ff8c42;
+            text-shadow: 0 0 15px rgba(255, 100, 0, 0.4);
+        }
+
+        .burst-text {
+            position: fixed;
+            font-weight: 900;
+            font-size: 3rem;
+            text-shadow: 3px 3px 0 #000, -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-style: italic;
+        }
+
+        /* =========================================
+           FIRE EMBERS (ambient partikel api saat combo tinggi)
+           ========================================= */
+        @keyframes ember-rise {
+            0% {
+                transform: translateY(0) translateX(0) scale(1);
+                opacity: 0.8;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: translateY(-120vh) translateX(var(--drift)) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        .ember {
+            position: fixed;
+            bottom: -10px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9990;
+            animation: ember-rise var(--dur) linear infinite;
+            animation-delay: var(--delay);
+        }
+
+        /* =========================================
+           SCREEN HEAT DISTORTION (level 3)
+           ========================================= */
+        body[data-combo-level="3"]::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at bottom, rgba(255, 60, 0, 0.06) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 9988;
+            animation: heat-pulse 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes heat-pulse {
+            from {
+                opacity: 0.4;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body data-combo-level="0" class="min-h-screen text-gray-100 flex flex-col selection:bg-blue-500 overflow-x-hidden relative space-bg">
+
+    <video id="bgVideoLayer" class="fixed inset-0 w-full h-full object-cover z-[-3] hidden pointer-events-none" autoplay loop muted></video>
+    
+    
+
+    <!-- EMBER CONTAINER (ambient fire particles) -->
+    <div id="emberContainer"></div>
+
+    <div id="comboContainer"
+        class="fixed top-12 right-6 md:top-24 md:right-12 text-center opacity-0 transition-opacity duration-300 pointer-events-none z-[10000] -rotate-6"
+        style="text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;">
+        <div class="text-xl md:text-2xl font-black text-gray-300 uppercase tracking-widest italic mb-[-5px]">Combo</div>
+        <div id="comboText" class="text-5xl md:text-7xl font-black italic transition-colors duration-500">x0</div>
+    </div>
+
+    <!-- STATE 1: Welcome -->
+    <div id="state1" class="flex-1 flex items-center justify-center p-4">
+        <div class="p-8 w-full max-w-4xl text-center relative z-10">
+            <img src="https://i.pinimg.com/736x/58/c6/91/58c691494590c6345a21c69de02344b2.jpg"
+                class="w-40 h-auto mx-auto mb-6 drop-shadow-xl" alt="" onerror="this.style.display='none'">
+            <h1 class="text-4xl font-extrabold text-white mb-2 tracking-tight drop-shadow-lg">Ready to Learn?</h1>
+            <p id="welcomeDesc" class="text-gray-300 mb-8 font-bold text-lg">Loading Quiz Data...</p>
+            
+            <div id="authContainer" class="hidden mb-6 w-full text-left">
+                <!-- Login Form -->
+                <div id="loginForm">
+                    <input type="email" id="loginEmail" class="w-full p-4 mb-3 bg-[rgba(0,0,0,0.3)] border-2 border-[rgba(255,255,255,0.2)] rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Email (Gmail)">
+                    <input type="password" id="loginPass" class="w-full p-4 mb-3 bg-[rgba(0,0,0,0.3)] border-2 border-[rgba(255,255,255,0.2)] rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Password">
+                    <button id="doLoginBtn" class="w-full py-4 font-extrabold text-xl chunky-btn bg-[#1cb0f6] !border-[#1899d6] !border-b-[#147eb1] text-white rounded-xl mb-4 hover:bg-[#14ccf9]">Login & Start</button>
+                    <p class="text-center text-sm text-gray-300">Belum punya akun? <a href="#" id="showRegister" class="text-[#1cb0f6] hover:underline font-bold">Daftar</a></p>
+                </div>
+                
+                <!-- Register Form -->
+                <div id="registerForm" class="hidden">
+                    <input type="text" id="regName" class="w-full p-4 mb-3 bg-[rgba(0,0,0,0.3)] border-2 border-[rgba(255,255,255,0.2)] rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Nama Lengkap">
+                    <input type="email" id="regEmail" class="w-full p-4 mb-3 bg-[rgba(0,0,0,0.3)] border-2 border-[rgba(255,255,255,0.2)] rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Email (Gmail)">
+                    <input type="password" id="regPass" class="w-full p-4 mb-3 bg-[rgba(0,0,0,0.3)] border-2 border-[rgba(255,255,255,0.2)] rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Password">
+                    <button id="doRegisterBtn" class="w-full py-4 font-extrabold text-xl chunky-btn bg-[#58cc02] !border-[#58a700] !border-b-[#468500] text-white rounded-xl mb-4 hover:bg-[#61e002]">Register & Start</button>
+                    <p class="text-center text-sm text-gray-300">Sudah punya akun? <a href="#" id="showLogin" class="text-[#58cc02] hover:underline font-bold">Login</a></p>
+                </div>
+                <div id="authStatus" class="hidden mt-4 p-3 rounded-xl text-sm font-bold text-center w-full"></div>
+            </div>
+
+            <div id="loadingDiv" class="w-full flex justify-center items-center gap-2 mb-6">
+                <svg id="loadingSpinner" class="animate-spin h-8 w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span id="startBtnText" class="font-bold text-xl">Loading...</span>
+            </div>
+
+            <a href="leaderboard.html" target="_blank" class="inline-flex items-center justify-center gap-2 w-full py-4 bg-[rgba(255,215,0,0.2)] hover:bg-[rgba(255,215,0,0.3)] border-2 border-[rgba(255,215,0,0.5)] rounded-xl font-black text-yellow-400 uppercase tracking-widest text-sm transition-all shadow-lg shadow-yellow-500/20">
+                👑 Lihat Papan Peringkat (Leaderboard)
+            </a>
+        </div>
+    </div>
+
+    <!-- STATE 2: Quiz -->
+    <div id="state2" class="hidden flex-1 flex-col items-center justify-start pt-12 sm:pt-20 p-4 relative z-10 w-full min-h-screen">
+        <div id="quizCard" class="w-full max-w-5xl mx-auto p-6 sm:p-12 relative">
+
+            <img src="URL_GAMBAR_BURUNG_NANGKRING_DISINI" alt=""
+                class="absolute -left-12 top-16 w-24 h-auto drop-shadow-lg z-20 hidden md:block"
+                onerror="this.style.display='none'">
+
+            <div class="fixed top-4 sm:top-8 left-0 right-0 w-full max-w-5xl mx-auto flex items-center justify-between gap-4 px-6 sm:px-12 z-50">
+                <button
+                    class="w-10 h-10 rounded-full bg-[rgba(0,0,0,0.3)] flex items-center justify-center border border-[rgba(255,255,255,0.2)] text-white hover:bg-[rgba(0,0,0,0.5)] transition shrink-0 backdrop-blur-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </button>
+                <div
+                    class="flex-1 relative h-4 bg-[rgba(0,0,0,0.4)] rounded-full overflow-hidden border border-[rgba(255,255,255,0.1)] shadow-inner">
+                    <div id="progressBar"
+                        class="absolute top-0 left-0 h-full bg-[#58cc02] rounded-full transition-all duration-500 ease-out shadow-[0_0_10px_#58cc02]"
+                        style="width: 0%"></div>
+                    <div class="absolute inset-0 flex justify-between items-center px-2 z-10 pointer-events-none">
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50 shadow-sm"></div>
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50 shadow-sm"></div>
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50 shadow-sm"></div>
+                        <div class="w-2 h-2 bg-white rounded-full opacity-50 shadow-sm"></div>
+                    </div>
+                </div>
+                <img src="https://png.pngtree.com/png-vector/20240319/ourmid/pngtree-old-wooden-pirate-chest-transparent-background-png-image_11955115.png"
+                    class="w-8 h-8 shrink-0 object-contain drop-shadow-md" alt="🏆"
+                    onerror="this.outerHTML='<span class=\'text-2xl drop-shadow-md\'>🏆</span>'">
+            </div>
+
+            <div class="text-center font-bold text-gray-300 mb-6 text-sm tracking-widest drop-shadow-md"
+                id="progressText">1/15</div>
+
+            <div class="w-full flex-1">
+                <h2 class="text-2xl sm:text-3xl font-extrabold mb-8 text-center leading-tight transition-colors duration-500 text-white drop-shadow-lg"
+                    id="questionTitle"></h2>
+                <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full"></div>
+            </div>
+        </div>
+
+        <div id="feedbackBar"
+            class="fixed bottom-0 left-0 right-0 bg-[#58cc02] p-4 sm:p-6 pb-8 sm:pb-8 transform translate-y-full transition-transform duration-300 z-50 rounded-t-3xl border-t-4 border-[#78e000] shadow-[0_-10px_40px_rgba(88,204,2,0.3)]">
+            <div class="max-w-md mx-auto flex flex-col justify-between items-start gap-4 relative">
+                <img id="mascotFeedback" src="URL_GAMBAR_BURUNG_SENANG_DIBAWAH_SINI" alt=""
+                    class="absolute bottom-full right-4 w-28 h-28 translate-y-8 drop-shadow-2xl z-50 pointer-events-none"
+                    onerror="this.style.display='none'">
+                <div id="feedbackMessage" class="w-full text-white"></div>
+                <button id="continueBtn"
+                    class="w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-white !text-[#58cc02] !border-[#e5e7eb] !border-b-[#d1d5db] hover:bg-gray-50 uppercase tracking-widest transition-colors mt-2 shadow-lg">
+                    Correct ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    
+    <!-- 3D Popup Overlay -->
+    <div id="popup3DOverlay" class="fixed inset-0 flex items-center justify-center pointer-events-none z-[100] hidden perspective-[1000px]">
+        <div id="popup3DText" class="text-6xl md:text-8xl font-black uppercase tracking-widest text-3d-correct drop-shadow-2xl">
+            CORRECT!
+        </div>
+    </div>
+
+    <!-- STATE 3: Completion -->
+    <div id="state3" class="hidden flex-1 flex-col items-center justify-center p-4 relative z-10 w-full">
+        <div class="w-full max-w-4xl text-center p-8 relative z-10 mx-auto">
+            <img src="URL_GAMBAR_SELESAI_DISINI" class="w-48 h-auto mx-auto mb-6 drop-shadow-2xl animate-bounce" alt=""
+                onerror="this.style.display='none'">
+            <div class="text-7xl mb-6 transform hover:scale-110 transition-transform cursor-default drop-shadow-lg"
+                id="trophyEmoji">🎉</div>
+            <h1 class="text-4xl font-extrabold text-white mb-4 drop-shadow-lg">Quiz Complete!</h1>
+            <p
+                class="text-[#78e000] mb-8 font-extrabold text-3xl bg-[rgba(0,0,0,0.3)] py-4 rounded-3xl border-2 border-[#58cc02] shadow-[0_0_20px_rgba(88,204,2,0.4)] backdrop-blur-sm">
+                Score: <span id="finalScoreDisplay"></span> / <span id="totalQuestionsDisplay"></span>
+            </p>
+            <div id="submissionStatus"
+                class="p-4 rounded-2xl flex items-center justify-center gap-3 font-bold text-white bg-[rgba(0,0,0,0.4)] border border-[rgba(255,255,255,0.2)] text-lg backdrop-blur-sm">
+                <svg class="animate-spin h-6 w-6 text-[#1cb0f6]" xmlns="http://www.w3.org/2000/svg" fill="none"
+                    viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+                    </path>
+                </svg>
+                Submitting your response...
+            </div>
+            
+            <!-- Gacha Container -->
+            <div id="gachaContainer" class="hidden mt-8 w-full relative z-20">
+                <button id="openGachaBtn" class="w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-[#1cb0f6] !border-[#1899d6] !border-b-[#147eb1] hover:bg-[#14ccf9] uppercase tracking-widest text-white shadow-[0_0_15px_rgba(28,176,246,0.6)] transform transition-transform hover:scale-105 animate-bounce">
+                    🎁 Buka Peti Gacha!
+                </button>
+                <div id="gachaResult" class="hidden flex-col items-center mt-4">
+                    <div class="relative w-full flex justify-center">
+                        <div class="absolute inset-0 bg-yellow-400 blur-[50px] opacity-50 rounded-full animate-pulse" id="gachaBgGlow"></div>
+                        <img id="gachaItemImg" src="" class="w-48 h-48 sm:w-64 sm:h-64 object-contain relative z-10 drop-shadow-2xl animate-[wiggle-2_1s_ease-out]" alt="Gacha Item">
+                    </div>
+                    <div id="gachaRarityText" class="mt-4 text-3xl font-black uppercase tracking-widest text-yellow-500 drop-shadow-[0_0_10px_rgba(255,200,0,0.8)]">SUPER RARE</div>
+                </div>
+            </div>
+            
+            <button onclick="window.location.href='journey.html'" class="w-full mt-6 font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-gray-700 !border-gray-900 !border-b-black hover:bg-gray-600 uppercase tracking-widest text-white shadow-lg transform transition-transform hover:scale-105">
+                🏠 Kembali ke Dasbor
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // CANVAS PARTICLE ENGINE
+        // ==========================================
+        let currentCombo = 0;
+
+        const canvas = document.createElement('canvas');
+        canvas.id = 'fxCanvas';
+        canvas.className = 'fixed top-0 left-0 w-full h-full pointer-events-none z-[9999]';
+        document.body.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        let cw = canvas.width = window.innerWidth;
+        let ch = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            cw = canvas.width = window.innerWidth;
+            ch = canvas.height = window.innerHeight;
+        });
+
+        const particles = [];
+
+        class Particle {
+            constructor(x, y, color, isSpark, shrinkRate = 0.96) {
+                this.x = x; this.y = y; this.color = color;
+                this.isSpark = isSpark; this.shrinkRate = shrinkRate;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * (isSpark ? 18 : 10) + 2;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.02 + 0.015;
+                this.size = Math.random() * 6 + (isSpark ? 2 : 5);
+                this.gravity = isSpark ? 0.3 : 0;
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.vy += this.gravity; this.life -= this.decay;
+                if (!this.isSpark) this.size *= this.shrinkRate;
+            }
+            draw(ctx) {
+                ctx.globalAlpha = Math.max(0, this.life);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                if (this.isSpark) {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(Math.atan2(this.vy, this.vx));
+                    ctx.ellipse(0, 0, this.size * 3, this.size / 2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1.0;
+            }
+        }
+
+        function spawnParticles(x, y, isCorrect, combo) {
+            const baseCount = isCorrect ? 50 : 30;
+            const count = baseCount + (combo * 30);
+            let colors;
+            if (!isCorrect) {
+                colors = ['#ff4b4b', '#ff9696', '#ffffff'];
+            } else if (combo >= 6) {
+                colors = ['#ff6600', '#ff3300', '#ff9900', '#ffcc00', '#ffffff'];
+            } else if (combo >= 4) {
+                colors = ['#ff8c00', '#ffb347', '#ffd700', '#ffffff'];
+            } else if (combo >= 2) {
+                colors = ['#f59e0b', '#fbbf24', '#fcd34d', '#ffffff'];
+            } else {
+                colors = ['#58cc02', '#89e219', '#ffc800', '#ffffff'];
+            }
+
+            for (let i = 0; i < count; i++) {
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const p = new Particle(x, y, color, Math.random() > 0.4, 0.96);
+                if (combo >= 6) { p.vx *= (1 + combo * 0.1); p.vy *= (1 + combo * 0.1); p.size *= 1.5; }
+                else if (combo >= 4) { p.vx *= (1 + combo * 0.05); p.vy *= (1 + combo * 0.05); }
+                particles.push(p);
+            }
+        }
+
+        // ==========================================
+        // EMBER SYSTEM (api ambient saat combo tinggi)
+        // ==========================================
+        let emberElements = [];
+
+        function updateEmbers(level) {
+            const container = document.getElementById('emberContainer');
+            // Hapus semua ember lama
+            emberElements.forEach(e => e.remove());
+            emberElements = [];
+
+            if (level < 2) return;
+
+            const count = level === 2 ? 12 : 25;
+            const colors = level === 2
+                ? ['#ff6600', '#ff8c00', '#ffaa00']
+                : ['#ff2200', '#ff4400', '#ff7700', '#ffaa00', '#ffcc00'];
+
+            for (let i = 0; i < count; i++) {
+                const ember = document.createElement('div');
+                ember.className = 'ember';
+                const size = Math.random() * 5 + 2;
+                const left = Math.random() * 100;
+                const dur = (Math.random() * 3 + 2).toFixed(1);
+                const delay = (Math.random() * 3).toFixed(1);
+                const drift = ((Math.random() - 0.5) * 80).toFixed(0) + 'px';
+                const color = colors[Math.floor(Math.random() * colors.length)];
+
+                ember.style.cssText = `
+                    left: ${left}%;
+                    width: ${size}px;
+                    height: ${size}px;
+                    background: ${color};
+                    box-shadow: 0 0 ${size * 2}px ${color};
+                    --dur: ${dur}s;
+                    --delay: ${delay}s;
+                    --drift: ${drift};
+                `;
+                container.appendChild(ember);
+                emberElements.push(ember);
+            }
+        }
+
+        function animateFx() {
+            ctx.clearRect(0, 0, cw, ch);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw(ctx);
+                if (particles[i].life <= 0 || particles[i].size < 0.1) particles.splice(i, 1);
+            }
+            requestAnimationFrame(animateFx);
+        }
+        animateFx();
+
+        // ==========================================
+        // COMBO SYSTEM
+        // ==========================================
+        function triggerCardWiggle(level) {
+            const card = document.getElementById('quizCard');
+            if (!card) return;
+            // Hapus semua class wiggle dulu
+            card.classList.remove('do-wiggle-1', 'do-wiggle-2', 'do-wiggle-3');
+            // Force reflow agar animasi bisa di-trigger ulang
+            void card.offsetWidth;
+
+            if (level === 1) card.classList.add('do-wiggle-1');
+            else if (level === 2) card.classList.add('do-wiggle-2');
+            else if (level === 3) card.classList.add('do-wiggle-3');
+
+            // Hapus class setelah animasi selesai agar tidak looping
+            const dur = level === 1 ? 550 : level === 2 ? 650 : 750;
+            setTimeout(() => {
+                card.classList.remove('do-wiggle-1', 'do-wiggle-2', 'do-wiggle-3');
+            }, dur);
+        }
+
+        function updateCombo(isCorrect) {
+            const comboContainer = document.getElementById('comboContainer');
+            const comboText = document.getElementById('comboText');
+
+            if (isCorrect) {
+                currentCombo++;
+                comboContainer.style.opacity = '1';
+                comboText.innerText = 'x' + currentCombo;
+
+                let level = 0;
+                if (currentCombo >= 6) level = 3;
+                else if (currentCombo >= 4) level = 2;
+                else if (currentCombo >= 2) level = 1;
+
+                document.body.setAttribute('data-combo-level', level);
+
+                // Update ember ambient
+                updateEmbers(level);
+
+                // Trigger wiggle ONE-SHOT setiap jawaban benar (selama ada combo)
+                if (currentCombo >= 2) {
+                    triggerCardWiggle(level);
+                }
+
+                comboText.classList.remove('combo-bounce');
+                void comboText.offsetWidth;
+                comboText.classList.add('combo-bounce');
+
+            } else {
+                if (currentCombo >= 2) {
+                    const breakText = document.createElement('div');
+                    breakText.innerText = "COMBO BREAK!";
+                    breakText.className = 'fixed burst-text text-[#ff4b4b] z-[10000] tracking-widest uppercase';
+                    breakText.style.left = '50%';
+                    breakText.style.top = '40%';
+                    document.body.appendChild(breakText);
+                    requestAnimationFrame(() => {
+                        breakText.style.transform = `translate(-50%, -50%) scale(2)`;
+                        breakText.style.opacity = '0';
+                    });
+                    setTimeout(() => breakText.remove(), 800);
+                }
+                currentCombo = 0;
+                document.body.setAttribute('data-combo-level', '0');
+                updateEmbers(0);
+                comboContainer.style.opacity = '0';
+                document.body.classList.remove('shake-wrong');
+                void document.body.offsetWidth;
+                document.body.classList.add('shake-wrong');
+            }
+        }
+
+        function createHitBurst(x, y, isCorrect) {
+            spawnParticles(x, y, isCorrect, currentCombo);
+
+            let ringColor = isCorrect ? '#89e219' : '#ff4b4b';
+            if (isCorrect && currentCombo >= 6) ringColor = '#ff4400';
+            else if (isCorrect && currentCombo >= 4) ringColor = '#ff8c00';
+
+            const ring = document.createElement('div');
+            ring.style.cssText = `
+                position: fixed; left: ${x}px; top: ${y}px;
+                width: 20px; height: 20px;
+                border-radius: 50%;
+                border: 6px solid ${ringColor};
+                transform: translate(-50%, -50%);
+                pointer-events: none; z-index: 9998;
+                transition: all 0.4s cubic-bezier(0.1, 0.8, 0.3, 1);
+            `;
+            document.body.appendChild(ring);
+            requestAnimationFrame(() => {
+                ring.style.width = currentCombo >= 6 ? '400px' : '250px';
+                ring.style.height = currentCombo >= 6 ? '400px' : '250px';
+                ring.style.opacity = '0';
+                ring.style.borderWidth = '1px';
+            });
+            setTimeout(() => ring.remove(), 500);
+
+            // Burst text
+            let burstWord = isCorrect ? "PERFECT!" : "MISS!";
+            if (isCorrect && currentCombo >= 6) burstWord = "UNSTOPPABLE!";
+            else if (isCorrect && currentCombo >= 4) burstWord = "ON FIRE!";
+
+            let burstColor = isCorrect
+                ? (currentCombo >= 6 ? 'text-[#ff4400]' : currentCombo >= 4 ? 'text-[#ff8c00]' : 'text-[#58cc02]')
+                : 'text-[#ff4b4b]';
+
+            const floatText = document.createElement('div');
+            floatText.innerText = burstWord;
+            floatText.className = `burst-text ${burstColor}`;
+            floatText.style.left = `${x}px`;
+            floatText.style.top = `${y}px`;
+            document.body.appendChild(floatText);
+            requestAnimationFrame(() => {
+                floatText.style.transform = `translate(-50%, -150px) scale(1.5) rotate(${(Math.random() * 20 - 10)}deg)`;
+                floatText.style.opacity = '0';
+            });
+            setTimeout(() => floatText.remove(), 600);
+
+            updateCombo(isCorrect);
+        }
+
+        // ==========================================
+        // QUIZ LOGIC
+        // ==========================================
+        let sheetId = '';
+        let gasUrl = ''; // We won't really need gasUrl anymore but keeping to avoid breaking
+
+        let studentName = '';
+        let studentEmail = '';
+        let currentUser = null;
+        let gachaConfig = null;
+        let questions = [];
+        let originalTotalQuestions = 0;
+        let finalScore = 0;
+        let currentIndex = 0;
+        let currentQuestionAnswered = false;
+            const popupOverlay = document.getElementById('popup3DOverlay');
+            if(popupOverlay) popupOverlay.classList.add('hidden');
+
+        let firstAttemptAnswers = [];
+
+        const state1 = document.getElementById('state1');
+        const state2 = document.getElementById('state2');
+        const state3 = document.getElementById('state3');
+        const welcomeDesc = document.getElementById('welcomeDesc');
+        const authContainer = document.getElementById('authContainer');
+        const loadingDiv = document.getElementById('loadingDiv');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const questionTitle = document.getElementById('questionTitle');
+        const optionsContainer = document.getElementById('optionsContainer');
+        const feedbackBar = document.getElementById('feedbackBar');
+        const feedbackMessage = document.getElementById('feedbackMessage');
+        const continueBtn = document.getElementById('continueBtn');
+        const finalScoreDisplay = document.getElementById('finalScoreDisplay');
+        const totalQuestionsDisplay = document.getElementById('totalQuestionsDisplay');
+        const submissionStatus = document.getElementById('submissionStatus');
+
+        const initQuiz = async () => {
+            // Fetch Global Theme
+            try {
+                const { data: themeData } = await supabaseClient.from('app_settings').select('theme_config').eq('id', 1).single();
+                if (themeData && themeData.theme_config) {
+                    const cfg = themeData.theme_config;
+                    
+                    if (cfg.background_url) {
+                        if (cfg.background_type === 'video') {
+                            const vid = document.getElementById('bgVideoLayer');
+                            vid.src = cfg.background_url;
+                            vid.classList.remove('hidden');
+                            document.getElementById('bgImageLayer').style.display = 'none';
+                        } else {
+                            document.getElementById('bgVideoLayer').classList.add('hidden');
+                            document.getElementById('bgImageLayer').style.backgroundImage = `url('${cfg.background_url}')`;
+                        }
+                    }
+                    
+                    let cssRules = "";
+                    if (cfg.primary_color) {
+                        cssRules += `
+                            .text-\\[\\#1cb0f6\\] { color: ${cfg.primary_color} !important; }
+                            .bg-\\[\\#1cb0f6\\] { background-color: ${cfg.primary_color} !important; }
+                            .border-\\[\\#1899d6\\] { border-color: ${cfg.primary_color} !important; }
+                            .border-b-\\[\\#147eb1\\] { border-bottom-color: ${cfg.primary_color} !important; }
+                            .hover\\:bg-\\[\\#14ccf9\\]:hover { background-color: ${cfg.primary_color} !important; filter: brightness(1.1); }
+                        `;
+                    }
+                    if (cfg.correct_color) {
+                        cssRules += `
+                            .bg-\\[\\#58cc02\\] { background-color: ${cfg.correct_color} !important; }
+                            .border-\\[\\#58cc02\\] { border-color: ${cfg.correct_color} !important; }
+                            .text-\\[\\#78e000\\] { color: ${cfg.correct_color} !important; }
+                        `;
+                    }
+                    if (cfg.correct_text_color) {
+                        cssRules += `
+                            .bg-\\[\\#58cc02\\] { color: ${cfg.correct_text_color} !important; }
+                        `;
+                    }
+                    if (cfg.wrong_color) {
+                        cssRules += `
+                            .bg-\\[\\#ff4b4b\\] { background-color: ${cfg.wrong_color} !important; }
+                            .border-\\[\\#ea2b2b\\] { border-color: ${cfg.wrong_color} !important; }
+                            .text-\\[\\#ff4b4b\\] { color: ${cfg.wrong_color} !important; }
+                        `;
+                    }
+                    if (cfg.wrong_text_color) {
+                        cssRules += `
+                            .bg-\\[\\#ff4b4b\\] { color: ${cfg.wrong_text_color} !important; }
+                        `;
+                    }
+                    document.getElementById('dynamicTheme').innerHTML = cssRules;
+                }
+            } catch(e) { console.error("Theme Error:", e); }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            sheetId = urlParams.get('id');
+
+            // Cek Session Dulu
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                currentUser = session.user;
+                studentEmail = session.user.email;
+                const { data: profile } = await supabaseClient.from('profiles').select('full_name').eq('id', session.user.id).single();
+                if(profile) studentName = profile.full_name;
+            }
+
+            if (!sheetId) {
+                if (session) {
+                    window.location.href = "journey.html";
+                    return;
+                } else {
+                    window.location.href = "index.html";
+                    return;
+                }
+            }
+
+            try {
+                const { data, error } = await supabaseClient.from('quizzes').select('*').eq('id', sheetId).single();
+                if (error) throw error;
+                
+                questions = data.questions;
+                gachaConfig = data.gacha_config;
+                questions.forEach((q, i) => q.originalIndex = i);
+                originalTotalQuestions = questions.length;
+                firstAttemptAnswers = new Array(originalTotalQuestions).fill('');
+                
+                if (session) {
+                    startActualQuiz();
+                } else {
+                    // Force login via index.html
+                    window.location.href = `index.html`;
+                }
+            } catch (err) {
+                welcomeDesc.innerText = "Error: " + err.message;
+                welcomeDesc.classList.replace('text-gray-300', 'text-[#ff4b4b]');
+                loadingDiv.classList.add('hidden');
+            }
+        };
+
+        if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', initQuiz); } else { initQuiz(); }
+
+        // =========================================
+        // AUTHENTICATION LOGIC
+        // =========================================
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const authStatus = document.getElementById('authStatus');
+
+        if(document.getElementById('showRegister')) {
+            document.getElementById('showRegister').onclick = (e) => { e.preventDefault(); loginForm.classList.add('hidden'); registerForm.classList.remove('hidden'); };
+            document.getElementById('showLogin').onclick = (e) => { e.preventDefault(); registerForm.classList.add('hidden'); loginForm.classList.remove('hidden'); };
+        }
+
+        function showAuthMsg(msg, isError=false) {
+            authStatus.innerText = msg;
+            authStatus.classList.remove('hidden', 'bg-[rgba(255,75,75,0.2)]', 'text-[#ff4b4b]', 'bg-[rgba(88,204,2,0.2)]', 'text-[#58cc02]', 'bg-[rgba(28,176,246,0.2)]', 'text-[#1cb0f6]');
+            if(isError) authStatus.classList.add('bg-[rgba(255,75,75,0.2)]', 'text-[#ff4b4b]');
+            else if(msg.includes('Loading') || msg.includes('Memverifikasi')) authStatus.classList.add('bg-[rgba(28,176,246,0.2)]', 'text-[#1cb0f6]');
+            else authStatus.classList.add('bg-[rgba(88,204,2,0.2)]', 'text-[#58cc02]');
+        }
+
+        async function processAuth(action, email, pass, name="") {
+            showAuthMsg('Memverifikasi akun...', false);
+            try {
+                if (action === 'register') {
+                    const { data, error } = await supabaseClient.auth.signUp({ email, password: pass });
+                    if (error) throw error;
+                    if (data.user) {
+                        const { error: profileErr } = await supabaseClient.from('profiles').insert([{ id: data.user.id, email: email, full_name: name }]);
+                        if (profileErr) throw profileErr;
+                        currentUser = data.user;
+                        studentName = name;
+                        studentEmail = email;
+                        startActualQuiz();
+                    }
+                } else {
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+                    if (error) throw error;
+                    currentUser = data.user;
+                    studentEmail = email;
+                    const { data: profile } = await supabaseClient.from('profiles').select('full_name').eq('id', data.user.id).single();
+                    if(profile) studentName = profile.full_name;
+                    startActualQuiz();
+                }
+            } catch (err) {
+                showAuthMsg(err.message, true);
+            }
+        }
+
+        document.getElementById('doLoginBtn').addEventListener('click', () => {
+            const em = document.getElementById('loginEmail').value.trim();
+            const pw = document.getElementById('loginPass').value.trim();
+            if(!em || !pw) return showAuthMsg("Email dan Password harus diisi!", true);
+            processAuth('login', em, pw);
+        });
+
+        document.getElementById('doRegisterBtn').addEventListener('click', () => {
+            const nm = document.getElementById('regName').value.trim();
+            const em = document.getElementById('regEmail').value.trim();
+            const pw = document.getElementById('regPass').value.trim();
+            if(!nm || !em || !pw) return showAuthMsg("Semua kolom harus diisi!", true);
+            processAuth('register', em, pw, nm);
+        });
+
+        function startActualQuiz() {
+            state1.classList.add('hidden'); state1.classList.remove('flex');
+            state2.classList.remove('hidden'); state2.classList.add('flex');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentIndex >= questions.length) { showCompletion(); return; }
+            currentQuestionAnswered = false;
+            feedbackBar.classList.remove('translate-y-0');
+            feedbackBar.classList.add('translate-y-full');
+
+            const displayNum = Math.min(currentIndex + 1, originalTotalQuestions);
+            progressText.innerText = `${displayNum}/${originalTotalQuestions}`;
+            progressBar.style.width = `${(currentIndex / questions.length) * 100}%`;
+
+            const q = questions[currentIndex];
+            questionTitle.innerHTML = q.title;
+            optionsContainer.innerHTML = '';
+
+            const shuffledOptions = [...q.options].sort(() => Math.random() - 0.5);
+            const alphabet = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+            shuffledOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full flex items-center p-4 sm:p-5 text-lg font-bold glass-panel hover:bg-indigo-500/20 hover:border-indigo-400 border border-white/10 transition-colors shadow-md rounded-2xl bg-white/5 relative z-10 gap-4 text-left group';
+
+                const labelDiv = document.createElement('div');
+                labelDiv.className = 'opt-label w-10 h-10 shrink-0 bg-white/10 border border-white/20 group-hover:bg-indigo-500/40 group-hover:text-white transition-colors rounded-xl flex items-center justify-center font-black text-gray-300 shadow-inner text-xl';
+                labelDiv.innerText = alphabet[idx];
+
+                const textSpan = document.createElement('span');
+                textSpan.innerHTML = opt;
+                textSpan.className = 'flex-1 break-words drop-shadow-sm pr-6';
+
+                const checkMark = document.createElement('div');
+                checkMark.className = 'absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-[#78e000] rounded-full hidden items-center justify-center text-white font-black text-sm border-2 border-white pointer-events-none shadow-[0_0_10px_#78e000]';
+                checkMark.innerHTML = '✓';
+                checkMark.id = `check-${idx}`;
+
+                btn.appendChild(labelDiv);
+                btn.appendChild(textSpan);
+                btn.appendChild(checkMark);
+                btn.onclick = (e) => handleAnswer(opt, btn, q.answer, q, e, `check-${idx}`);
+                optionsContainer.appendChild(btn);
+            });
+
+            MathJax.typesetPromise([questionTitle, optionsContainer]).catch(console.log);
+        }
+
+        const audioBenar = new Audio('https://www.myinstants.com/media/sounds/duolingo-correct.mp3');
+        const audioSalah = new Audio('https://www.myinstants.com/media/sounds/duolingo-wrong.mp3');
+
+        function playSound(type) {
+            if (type === 'correct') { audioBenar.currentTime = 0; audioBenar.play().catch(() => { }); }
+            else { audioSalah.currentTime = 0; audioSalah.play().catch(() => { }); }
+        }
+
+        function handleAnswer(selectedOpt, btnElem, correctOpt, qObj, event, checkId) {
+            if (currentQuestionAnswered) return;
+            currentQuestionAnswered = true;
+
+            const isCorrect = selectedOpt === correctOpt;
+            const rect = btnElem.getBoundingClientRect();
+            const clickX = (event && event.clientX) ? event.clientX : rect.left + rect.width / 2;
+            const clickY = (event && event.clientY) ? event.clientY : rect.top + rect.height / 2;
+
+            Array.from(optionsContainer.children).forEach(child => {
+                child.disabled = true;
+                if (child !== btnElem) {
+                    child.classList.remove('chunky-dark');
+                    child.classList.add('disabled-opt');
+                }
+            });
+
+            if (isCorrect) {
+                playSound('correct');
+                
+                // Trigger 3D Popup
+                const popupOverlay = document.getElementById('popup3DOverlay');
+                const popupText = document.getElementById('popup3DText');
+                popupOverlay.classList.remove('hidden');
+                popupText.classList.remove('animate-popup-3d', 'animate-popup-3d-out');
+                void popupText.offsetWidth; // force reflow
+                popupText.classList.add('animate-popup-3d');
+                
+                setTimeout(() => {
+                    popupText.classList.remove('animate-popup-3d');
+                    popupText.classList.add('animate-popup-3d-out');
+                    setTimeout(() => {
+                        popupOverlay.classList.add('hidden');
+                        if (currentQuestionAnswered && !feedbackBar.classList.contains('translate-y-full')) {
+                            continueBtn.click();
+                        }
+                    }, 500);
+                }, 1200);
+
+                createHitBurst(clickX, clickY, true);
+                btnElem.classList.add('pop-correct');
+                document.getElementById(checkId).classList.replace('hidden', 'flex');
+
+                if (!qObj.failedAttempt) {
+                    finalScore++;
+                    firstAttemptAnswers[qObj.originalIndex] = selectedOpt;
+                }
+
+                btnElem.className = 'w-full flex items-center p-4 sm:p-5 text-lg font-bold relative z-10 gap-4 text-left bg-emerald-500/20 border-2 border-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.5)] rounded-2xl text-white group';
+
+                feedbackBar.className = 'fixed bottom-0 left-0 right-0 bg-emerald-600 p-6 pb-8 transform translate-y-0 transition-transform duration-300 z-50 rounded-t-3xl border-t-4 border-emerald-400 shadow-[0_-10px_40px_rgba(16,185,129,0.4)]';
+                feedbackMessage.innerHTML = `
+                    <div class="text-3xl font-extrabold text-white flex items-center gap-3 drop-shadow-md">¡Correcto! ☀️</div>
+                    <div class="text-green-100 font-bold mt-1 text-lg drop-shadow-sm">"${selectedOpt}" means correct answer.</div>
+                `;
+                continueBtn.className = 'w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-white !text-emerald-600 !border-gray-200 !border-b-gray-300 hover:bg-gray-50 uppercase tracking-widest transition-colors mt-4 relative z-20 shadow-lg';
+            } else {
+                playSound('wrong');
+                createHitBurst(clickX, clickY, false);
+                btnElem.classList.add('shake-wrong');
+
+                if (!qObj.failedAttempt) { firstAttemptAnswers[qObj.originalIndex] = selectedOpt; }
+                qObj.failedAttempt = true;
+                questions.push(JSON.parse(JSON.stringify(qObj)));
+
+                btnElem.className = 'w-full flex items-center p-4 sm:p-5 text-lg font-bold relative z-10 gap-4 text-left bg-red-500/20 border-2 border-red-500 shadow-[0_0_15px_rgba(239,68,68,0.5)] rounded-2xl text-white group';
+
+                feedbackBar.className = 'fixed bottom-0 left-0 right-0 bg-red-600 p-6 pb-8 transform translate-y-0 transition-transform duration-300 z-50 rounded-t-3xl border-t-4 border-red-400 shadow-[0_-10px_40px_rgba(239,68,68,0.4)]';
+                feedbackMessage.innerHTML = `
+                    <div class="text-3xl font-extrabold text-white flex items-center gap-3 drop-shadow-md">Wrong ❌</div>
+                    <div class="mt-2" id="correctAnswerDiv">
+                        <span class="font-black uppercase tracking-widest text-sm text-red-200 block mb-1">Correct Answer:</span>
+                        <div class="font-bold text-white text-xl drop-shadow-sm">"${correctOpt}"</div>
+                    </div>
+                `;
+                continueBtn.className = 'w-full font-extrabold py-4 rounded-2xl text-xl chunky-btn bg-white !text-[#ea2b2b] !border-[#e5e7eb] !border-b-[#d1d5db] hover:bg-gray-50 uppercase tracking-widest transition-colors mt-4 relative z-20 shadow-lg';
+                MathJax.typesetPromise([document.getElementById('correctAnswerDiv')]).catch(console.log);
+            }
+
+            setTimeout(() => continueBtn.focus(), 300);
+        }
+
+        continueBtn.addEventListener('click', () => {
+            if (!currentQuestionAnswered) return;
+            currentIndex++;
+            loadQuestion();
+        });
+
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && currentQuestionAnswered && !feedbackBar.classList.contains('translate-y-full')) {
+                continueBtn.click();
+            }
+        });
+
+        async function showCompletion() {
+            document.body.setAttribute('data-combo-level', '0');
+            document.getElementById('comboContainer').style.opacity = '0';
+            updateEmbers(0);
+            state2.classList.add('hidden'); state2.classList.remove('flex');
+            state3.classList.remove('hidden'); state3.classList.add('flex');
+            progressBar.style.width = '100%';
+            finalScoreDisplay.innerText = finalScore;
+            totalQuestionsDisplay.innerText = originalTotalQuestions;
+            document.getElementById('trophyEmoji').style.display = 'none';
+
+            const handleSuccess = () => {
+                submissionStatus.innerHTML = `
+                    <svg class="w-8 h-8 text-[#58cc02]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M5 13l4 4L19 7"></path></svg>
+                    <span class="text-[#58cc02]">Saved to Database!</span>
+                `;
+                submissionStatus.classList.replace('border-[rgba(255,255,255,0.2)]', 'border-[#58cc02]');
+                submissionStatus.classList.replace('bg-[rgba(0,0,0,0.4)]', 'bg-[rgba(88,204,2,0.1)]');
+                
+                // Add Avatar Button
+                const btnAvatar = document.createElement('a');
+                btnAvatar.href = "avatar.html";
+                btnAvatar.className = "mt-6 block text-center font-extrabold text-[#1cb0f6] bg-white border-b-4 border-gray-300 py-4 px-6 rounded-2xl hover:bg-gray-100 transition shadow-lg text-lg uppercase tracking-widest";
+                btnAvatar.innerText = "👗 Buka Avatar Studio!";
+                submissionStatus.parentNode.appendChild(btnAvatar);
+            };
+
+            const handleError = (msg) => {
+                submissionStatus.innerHTML = `
+                    <svg class="w-8 h-8 text-[#ff4b4b]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="4" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    <span class="text-[#ff4b4b]">Failed to submit: ${msg}</span>
+                `;
+                submissionStatus.classList.replace('border-[rgba(255,255,255,0.2)]', 'border-[#ff4b4b]');
+                submissionStatus.classList.replace('bg-[rgba(0,0,0,0.4)]', 'bg-[rgba(255,75,75,0.1)]');
+            };
+
+            // Local Gacha Roll Logic
+            let gachaResult = null;
+            if (gachaConfig) {
+                const percentage = finalScore / originalTotalQuestions;
+                let category = 'trash';
+                if (percentage >= 0.9) category = 'rare';
+                else if (percentage >= 0.7) category = 'mid';
+
+                // Random 20% chance for superRare if rare
+                let itemsList = gachaConfig[category] || [];
+                if (category === 'rare' && Math.random() < 0.2 && gachaConfig.superRare && gachaConfig.superRare.length > 0) {
+                    category = 'superRare';
+                    itemsList = gachaConfig.superRare;
+                }
+
+                if (itemsList.length > 0) {
+                    const wonUrl = itemsList[Math.floor(Math.random() * itemsList.length)];
+                    gachaResult = { url: wonUrl, category: category };
+                }
+            }
+
+            try {
+                // Get Active Season
+                const { data: seasonData } = await supabaseClient.from('seasons').select('id').eq('is_active', true).limit(1);
+                const seasonId = (seasonData && seasonData.length > 0) ? seasonData[0].id : null;
+
+                // Submit Attempt
+                const { error: insertErr } = await supabaseClient.from('quiz_attempts').insert([{
+                    user_id: currentUser.id,
+                    quiz_id: sheetId,
+                    season_id: seasonId,
+                    score: Math.round(finalScore),
+                    total_questions: originalTotalQuestions,
+                    xp_earned: Math.round(finalScore * 10), // Example: 10 XP per correct answer
+                    gacha_awarded: gachaResult ? gachaResult.url : null
+                }]);
+
+                if (insertErr) throw insertErr;
+
+                // Update Inventory if won Gacha
+                if (gachaResult) {
+                    const { data: profile } = await supabaseClient.from('profiles').select('inventory').eq('id', currentUser.id).single();
+                    if (profile) {
+                        const newInventory = profile.inventory ? [...profile.inventory, gachaResult.url] : [gachaResult.url];
+                        await supabaseClient.from('profiles').update({ inventory: newInventory }).eq('id', currentUser.id);
+                    }
+                    showGachaBox(gachaResult);
+                }
+
+                // Dual-Save to Google Spreadsheet if configured
+                if (gachaConfig && gachaConfig.gasUrl && gachaConfig.sheetId) {
+                    submissionStatus.innerHTML = `
+                        <svg class="animate-spin h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span class="text-white ml-2">Syncing to Spreadsheet...</span>
+                    `;
+                    try {
+                        const gasResp = await fetch(gachaConfig.gasUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                            body: JSON.stringify({
+                                action: 'submit',
+                                sheetId: gachaConfig.sheetId,
+                                name: studentName,
+                                email: studentEmail,
+                                score: finalScore,
+                                totalQuestions: originalTotalQuestions,
+                                answers: firstAttemptAnswers
+                            })
+                        });
+                        const gasData = await gasResp.json();
+                        if (!gasData.success) {
+                            console.error("Spreadsheet save failed:", gasData.error);
+                        }
+                    } catch(e) {
+                        console.error("Spreadsheet sync error:", e);
+                    }
+                }
+
+                handleSuccess();
+
+            } catch (err) { 
+                handleError(err.message); 
+            }
+        }
+
+        // ==========================================
+        // GACHA LOGIC
+        // ==========================================
+        let wonGachaItem = null;
+
+        function showGachaBox(item) {
+            wonGachaItem = item;
+            document.getElementById('gachaContainer').classList.remove('hidden');
+        }
+
+        document.getElementById('openGachaBtn').addEventListener('click', () => {
+            if (!wonGachaItem) return;
+            
+            const btn = document.getElementById('openGachaBtn');
+            const result = document.getElementById('gachaResult');
+            const img = document.getElementById('gachaItemImg');
+            const rarity = document.getElementById('gachaRarityText');
+            const glow = document.getElementById('gachaBgGlow');
+            
+            btn.classList.add('hidden');
+            result.classList.remove('hidden');
+            result.classList.add('flex');
+            
+            img.src = wonGachaItem.url;
+            
+            let color = 'gray';
+            let label = 'Trash';
+            
+            if (wonGachaItem.category === 'superRare') {
+                color = 'yellow'; label = 'SUPER RARE!!!';
+                createSparkles(window.innerWidth/2, window.innerHeight/2, 80);
+            } else if (wonGachaItem.category === 'rare') {
+                color = 'purple'; label = 'RARE!';
+                createSparkles(window.innerWidth/2, window.innerHeight/2, 40);
+            } else if (wonGachaItem.category === 'mid') {
+                color = 'blue'; label = 'MID';
+                createSparkles(window.innerWidth/2, window.innerHeight/2, 15);
+            }
+            
+            rarity.innerText = label;
+            if(color === 'yellow') { rarity.className = 'mt-4 text-3xl font-black uppercase tracking-widest text-yellow-500 animate-pulse drop-shadow-[0_0_10px_rgba(255,200,0,0.8)]'; glow.className = 'absolute inset-0 bg-yellow-400 blur-[50px] opacity-70 rounded-full animate-pulse'; }
+            if(color === 'purple') { rarity.className = 'mt-4 text-2xl font-black uppercase tracking-widest text-purple-500 drop-shadow-[0_0_10px_rgba(168,85,247,0.8)]'; glow.className = 'absolute inset-0 bg-purple-400 blur-[50px] opacity-50 rounded-full animate-pulse'; }
+            if(color === 'blue') { rarity.className = 'mt-4 text-xl font-black uppercase tracking-widest text-blue-400 drop-shadow-[0_0_10px_rgba(96,165,250,0.8)]'; glow.className = 'absolute inset-0 bg-blue-400 blur-[50px] opacity-30 rounded-full'; }
+            if(color === 'gray') { rarity.className = 'mt-4 text-lg font-black uppercase tracking-widest text-gray-400 drop-shadow-md'; glow.className = 'hidden'; }
+        });
+        
+        function createSparkles(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                const colors = ['#FFD700', '#FFA500', '#FF4500', '#00FFFF', '#FF00FF'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                particles.push(new Particle(x, y, color, true, 0.95));
+            }
+        }
+    </script>
+</body>
+
+</html>

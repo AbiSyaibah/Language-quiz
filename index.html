@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Santri Quest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;0,800;0,900;1,700;1,900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background-color: #0b1021; color: #fff; }
+        .chunky-btn { box-shadow: 0 4px 0 0 inset, 0 -6px 0 0 inset; }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 30px -5px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-y-auto pb-10">
+    
+    <!-- Background -->
+    <div class="fixed inset-0 z-0 bg-cover bg-center opacity-40" style="background-image: url('https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070');"></div>
+    <div class="fixed inset-0 z-0 bg-gradient-to-t from-[#0b1021] via-transparent to-[#0b1021]"></div>
+
+    <div class="glass-panel p-8 md:p-10 rounded-3xl w-full max-w-md relative z-10 mt-8 mb-8">
+        
+        <div class="text-center mb-8">
+            <img src="https://i.pinimg.com/736x/58/c6/91/58c691494590c6345a21c69de02344b2.jpg" class="w-32 h-32 object-cover rounded-full mx-auto mb-4 border-4 border-[#1cb0f6] shadow-[0_0_20px_rgba(28,176,246,0.5)]" alt="Logo">
+            <h1 class="text-4xl font-black text-white drop-shadow-lg">Santri Quest</h1>
+            <p class="text-gray-300 font-bold mt-2">Belajar sambil bermain!</p>
+        </div>
+
+        <!-- AUTH TABS -->
+        <div id="authTabs" class="flex rounded-xl bg-black/40 p-1 mb-6 border border-white/10">
+            <button id="tabLogin" class="flex-1 py-2 font-bold text-sm bg-white/20 rounded-lg text-white shadow-sm transition-all">Login</button>
+            <button id="tabRegister" class="flex-1 py-2 font-bold text-sm text-gray-400 hover:text-white rounded-lg transition-all">Daftar Baru</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="loginForm">
+            <input type="email" id="loginEmail" class="w-full p-4 mb-3 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Email (Gmail)">
+            <input type="password" id="loginPass" class="w-full p-4 mb-4 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Password">
+            <button id="doLoginBtn" class="w-full py-4 font-extrabold text-xl chunky-btn bg-[#1cb0f6] !border-[#1899d6] !border-b-[#147eb1] text-white rounded-xl hover:bg-[#14ccf9] active:translate-y-1 active:border-b-0">Mulai Perjalanan</button>
+        </div>
+        
+        <!-- REGISTER FORM (STEP 1 & STEP 2) -->
+        <div id="registerForm" class="hidden">
+            <!-- STEP 1: Akun -->
+            <div id="regStep1">
+                <input type="email" id="regEmail" class="w-full p-4 mb-3 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#58cc02] focus:outline-none transition-colors" placeholder="Email (Wajib)">
+                <input type="password" id="regPass" class="w-full p-4 mb-4 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#58cc02] focus:outline-none transition-colors" placeholder="Password (Minimal 6 karakter)">
+                <button id="doRegisterBtn" class="w-full py-4 font-extrabold text-xl chunky-btn bg-[#58cc02] !border-[#58a700] !border-b-[#468500] text-white rounded-xl hover:bg-[#61e002] active:translate-y-1 active:border-b-0">Buat Akun</button>
+            </div>
+
+            <!-- STEP 2: Biodata (Hidden initially) -->
+            <div id="regStep2" class="hidden">
+                <div class="text-center mb-6">
+                    <h3 class="font-bold text-xl text-white">Lengkapi Profilmu!</h3>
+                    <p class="text-sm text-gray-400">Akun berhasil dibuat. Ayo isi biodata.</p>
+                </div>
+                
+                <input type="text" id="regName" class="w-full p-4 mb-3 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Nama Lengkap">
+                <input type="text" id="regUsername" class="w-full p-4 mb-3 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors" placeholder="Username (Nama Panggilan)">
+                
+                <!-- Class Dropdown (Loaded from DB) -->
+                <select id="regClass" class="w-full p-4 mb-4 bg-black/40 border-2 border-white/20 rounded-xl text-white focus:border-[#1cb0f6] focus:outline-none transition-colors appearance-none cursor-pointer">
+                    <option value="" disabled selected>Pilih Kelas...</option>
+                </select>
+
+                <button id="doCompleteProfileBtn" class="w-full py-4 font-extrabold text-xl chunky-btn bg-[#1cb0f6] !border-[#1899d6] !border-b-[#147eb1] text-white rounded-xl hover:bg-[#14ccf9] active:translate-y-1 active:border-b-0">Selesai & Masuk</button>
+            </div>
+        </div>
+
+        <div id="authStatus" class="hidden mt-4 p-4 rounded-xl text-sm font-bold text-center w-full"></div>
+    </div>
+
+    <script src="supabase_config.js"></script>
+    <script>
+        const tabLogin = document.getElementById('tabLogin');
+        const tabRegister = document.getElementById('tabRegister');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const authStatus = document.getElementById('authStatus');
+        
+        let newUserId = null; // Menyimpan ID user setelah berhasil daftar
+
+        tabLogin.addEventListener('click', () => {
+            tabLogin.classList.replace('text-gray-400', 'text-white');
+            tabLogin.classList.replace('bg-transparent', 'bg-white/20');
+            tabLogin.classList.add('shadow-sm');
+            
+            tabRegister.classList.replace('text-white', 'text-gray-400');
+            tabRegister.classList.replace('bg-white/20', 'bg-transparent');
+            tabRegister.classList.remove('shadow-sm');
+            
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+            authStatus.classList.add('hidden');
+        });
+
+        tabRegister.addEventListener('click', () => {
+            tabRegister.classList.replace('text-gray-400', 'text-white');
+            tabRegister.classList.replace('bg-transparent', 'bg-white/20');
+            tabRegister.classList.add('shadow-sm');
+            
+            tabLogin.classList.replace('text-white', 'text-gray-400');
+            tabLogin.classList.replace('bg-white/20', 'bg-transparent');
+            tabLogin.classList.remove('shadow-sm');
+            
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+            authStatus.classList.add('hidden');
+        });
+
+        const showMessage = (msg, isError = true) => {
+            authStatus.classList.remove('hidden');
+            if (isError) {
+                authStatus.className = "mt-4 p-4 rounded-xl text-sm font-bold text-center w-full bg-red-500/20 text-red-400 border border-red-500/30";
+            } else {
+                authStatus.className = "mt-4 p-4 rounded-xl text-sm font-bold text-center w-full bg-green-500/20 text-green-400 border border-green-500/30";
+            }
+            authStatus.innerText = msg;
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (session) {
+                window.location.href = 'journey.html';
+                return;
+            }
+
+            // Load Classes for Registration
+            const { data: classes, error: classError } = await supabaseClient.from('classes').select('*').order('name');
+            
+            if (classError) {
+                console.error("Error fetching classes:", classError);
+                // Kemungkinan karena RLS (Row Level Security) belum di-allow untuk public select
+            }
+
+            const classSelect = document.getElementById('regClass');
+            // Bersihkan dulu (kalau ada)
+            classSelect.innerHTML = '<option value="" disabled selected>Pilih Kelas...</option>';
+
+            if (classes && classes.length > 0) {
+                classes.forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.innerText = c.name;
+                    classSelect.appendChild(opt);
+                });
+            } else {
+                const opt = document.createElement('option');
+                opt.value = "none";
+                opt.innerText = "Belum ada kelas (Tambahkan dari Teacher Dashboard)";
+                classSelect.appendChild(opt);
+            }
+        });
+
+        // LOGIN
+        document.getElementById('doLoginBtn').addEventListener('click', async () => {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPass').value.trim();
+            
+            if(!email || !password) return showMessage("Email dan Password harus diisi.");
+            
+            document.getElementById('doLoginBtn').innerText = "Loading...";
+            
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            
+            if (error) {
+                showMessage(error.message);
+                document.getElementById('doLoginBtn').innerText = "Mulai Perjalanan";
+            } else {
+                window.location.href = 'journey.html';
+            }
+        });
+
+        // REGISTER STEP 1: Bikin Akun Email & Pass
+        document.getElementById('doRegisterBtn').addEventListener('click', async () => {
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPass').value.trim();
+            
+            if(!email || !password) {
+                return showMessage("Email dan Password harus diisi.");
+            }
+            
+            document.getElementById('doRegisterBtn').innerText = "Loading...";
+            
+            const { data, error } = await supabaseClient.auth.signUp({ email, password });
+            
+            if (error) {
+                showMessage(error.message);
+                document.getElementById('doRegisterBtn').innerText = "Buat Akun";
+                return;
+            }
+
+            if (data.user) {
+                newUserId = data.user.id; // Simpan ID user
+                
+                // Hide step 1, show step 2
+                document.getElementById('regStep1').classList.add('hidden');
+                document.getElementById('regStep2').classList.remove('hidden');
+                document.getElementById('authTabs').classList.add('hidden'); // Sembunyikan tab login/daftar biar ga bingung
+                authStatus.classList.add('hidden');
+            }
+        });
+
+        // REGISTER STEP 2: Lengkapi Biodata
+        document.getElementById('doCompleteProfileBtn').addEventListener('click', async () => {
+            const fullName = document.getElementById('regName').value.trim();
+            const username = document.getElementById('regUsername').value.trim();
+            const classId = document.getElementById('regClass').value;
+            
+            if(!fullName || !username) {
+                return showMessage("Nama Lengkap dan Username wajib diisi.");
+            }
+            if(classId === "" || classId === "none") {
+                return showMessage("Pilih kelas terlebih dahulu.");
+            }
+            
+            document.getElementById('doCompleteProfileBtn').innerText = "Loading...";
+            
+            const { error: updateError } = await supabaseClient.from('profiles').update({
+                full_name: fullName,
+                class_id: classId,
+                avatar_state: { username: username }
+            }).eq('id', newUserId);
+            
+            if (updateError) {
+                console.error("Profile Update Error:", updateError);
+                showMessage("Gagal menyimpan biodata: " + updateError.message);
+                document.getElementById('doCompleteProfileBtn').innerText = "Selesai & Masuk";
+                return;
+            }
+            
+            showMessage("Profil berhasil disimpan! Mengalihkan...", false);
+            setTimeout(() => {
+                window.location.href = 'journey.html';
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
